@@ -1,5 +1,70 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
 @import "tailwindcss";
 
-body {
-  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+/* =====================================================================
+   디자인 토큰 — 애플 웹사이트 계열의 차분한 무채색 + 시스템 블루
+   - 글꼴: Mac은 SF·Apple SD Gothic Neo, Windows는 Pretendard
+   - 회색(slate) 단계를 애플 무채색으로 교체 → 화면 전체 톤이 한 번에 바뀜
+   - 강조색은 파랑 한 가지(#0071e3), 상태색(초록·빨강·주황)은 애플 시스템 색
+   ===================================================================== */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, system-ui, "Malgun Gothic", sans-serif;
+
+  --color-slate-50: #f5f5f7;
+  --color-slate-100: #efeff2;
+  --color-slate-200: #e5e5ea;
+  --color-slate-300: #d2d2d7;
+  --color-slate-400: #a1a1a6;
+  --color-slate-500: #86868b;
+  --color-slate-600: #6e6e73;
+  --color-slate-700: #424245;
+  --color-slate-800: #2c2c2e;
+  --color-slate-900: #1d1d1f;
+
+  --color-indigo-50: #f0f6ff;
+  --color-indigo-100: #e1edff;
+
+  --color-emerald-50: #eefaf1;
+  --color-emerald-100: #d8f3df;
+  --color-emerald-200: #b3e8c0;
+  --color-emerald-300: #8bdc9f;
+  --color-emerald-600: #248a3d;
+  --color-emerald-700: #1d7333;
+  --color-emerald-800: #175c29;
+  --color-emerald-900: #114620;
+  --color-emerald-950: #0b3016;
+
+  --color-rose-50: #fff1f0;
+  --color-rose-100: #ffe0de;
+  --color-rose-500: #ff3b30;
+  --color-rose-600: #d70015;
+  --color-rose-700: #b50012;
+
+  --color-amber-50: #fff7eb;
+  --color-amber-100: #ffecd1;
+  --color-amber-200: #ffd9a3;
+  --color-amber-400: #ff9f0a;
+  --color-amber-700: #b25000;
+  --color-amber-800: #934200;
+  --color-amber-900: #733300;
+
+  --color-sky-100: #e1edff;
+  --color-sky-800: #0058b0;
 }
+
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+body {
+  font-family: var(--font-sans);
+  color: #1d1d1f;
+  background: #f5f5f7;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3 { letter-spacing: -0.025em; }
+table { font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: #0071e3; }
+::selection { background: #b3d7ff; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

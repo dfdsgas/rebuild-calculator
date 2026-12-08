@@ -17,7 +17,7 @@ const cur = new Date().getFullYear();
 function Step({ n, title, children, done }) {
   return (
     <div className={`rounded-xl border p-4 ${done ? "border-slate-200" : "border-dashed border-slate-300"}`}>
-      <div className="text-xs font-black text-[#1F3864] mb-3">{n}. {title}</div>
+      <div className="text-xs font-bold text-[#0071e3] mb-3">{n}. {title}</div>
       {children}
     </div>
   );
@@ -146,10 +146,10 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
   const input = "border border-slate-300 rounded-md px-2 py-1 text-xs w-24";
 
   return (
-    <div data-testid="add-panel" className="bg-white rounded-2xl shadow-sm border-2 border-[#1F3864]/30 p-5 sm:p-6 space-y-4">
+    <div data-testid="add-panel" className="bg-white rounded-[28px] ring-1 ring-[#0071e3]/25 p-6 sm:p-8 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="font-black text-slate-900 text-lg">단지 추가 — 서울 재건축 단지 직접 분석</h3>
+          <h3 className="font-bold text-slate-900 text-lg">단지 추가 — 서울 재건축 단지 직접 분석</h3>
           <p className="text-xs text-slate-500 mt-1">실거래·주변 신축 시세는 국토부 API, 추진단계·조합설립인가일은 서울시 정비사업 통계로 자동 조회합니다. 분담금만 입력하면 됩니다. 추가한 단지는 이 브라우저에 저장됩니다.</p>
         </div>
         <button onClick={onClose} className="text-xs font-bold text-slate-500 hover:text-slate-900">닫기 ✕</button>
@@ -179,7 +179,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
               const k = `${c.u}|${c.n}`;
               const m = matchOf(c);
               return (
-                <button key={k} onClick={() => selectComplex(k)} className={`w-full text-left px-3 py-2 text-xs flex justify-between hover:bg-slate-50 ${k === cxKey ? "bg-indigo-50 font-bold text-[#1F3864]" : ""}`}>
+                <button key={k} onClick={() => selectComplex(k)} className={`w-full text-left px-3 py-2 text-xs flex justify-between hover:bg-slate-50 ${k === cxKey ? "bg-indigo-50 font-bold text-[#0066cc]" : ""}`}>
                   <span>{c.n} <span className="text-slate-400">({c.u})</span>{m && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[10px]">재건축 {m.p.s}</span>}</span>
                   <span className="text-slate-500">준공 {c.y || "-"} · 12개월 {c.c}건</span>
                 </button>
@@ -194,7 +194,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
           <div className="flex flex-wrap gap-2">
             {cx.g.map((g) => (
               <button key={g.k} data-testid={`add-area-${g.k}`} onClick={() => setAreaK(g.k)}
-                className={`px-3 py-2 rounded-lg border text-xs text-left ${g.k === areaK ? "border-[#1F3864] bg-indigo-50" : "border-slate-200 hover:bg-slate-50"}`}>
+                className={`px-3 py-2 rounded-lg border text-xs text-left ${g.k === areaK ? "border-[#0071e3] bg-indigo-50" : "border-slate-200 hover:bg-slate-50"}`}>
                 <div className="font-bold">전용 {g.a}㎡</div>
                 <div className="text-slate-500">중위 {fmt(g.m, 2)}억 · {g.c}건 · 최근 {fmtD(g.l)}</div>
               </button>
@@ -237,7 +237,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
             </table>
           </div>
           <p className="text-[11px] text-slate-500 mt-2">
-            선택 단지 평당가 × (1+보정) 단순평균 × {PYEONG_84}평 = <b className="text-[#1F3864]" data-testid="add-value">{valueLow ? `${fmt(valueLow, 2)}억` : "-"}</b>
+            선택 단지 평당가 × (1+보정) 단순평균 × {PYEONG_84}평 = <b className="text-[#0071e3]" data-testid="add-value">{valueLow ? `${fmt(valueLow, 2)}억` : "-"}</b>
             {valueLow ? ` (평당 ${fmt(valueLow / PYEONG_84, 2)}억)` : ""} · 보정 예: 연식이 오래된 비교단지 +, 입지 열위 단지 −
           </p>
         </Step>
@@ -256,7 +256,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
             </div>
             {P ? (
               <p className="mt-1.5 text-slate-600" data-testid="add-proj-info">
-                공식 단계 <b className="text-[#1F3864]">{P.s}</b> · 조합설립인가 {P.d_union ? P.d_union.replaceAll("-", ".") : "—"}{P.d_impl ? ` · 사업시행인가 ${P.d_impl.replaceAll("-", ".")}` : ""}{P.d_mgmt ? ` · 관리처분인가 ${P.d_mgmt.replaceAll("-", ".")}` : ""} · {P.h0 ? P.h0.toLocaleString() : "—"}→{P.h1 ? P.h1.toLocaleString() : "—"}세대
+                공식 단계 <b className="text-[#0071e3]">{P.s}</b> · 조합설립인가 {P.d_union ? P.d_union.replaceAll("-", ".") : "—"}{P.d_impl ? ` · 사업시행인가 ${P.d_impl.replaceAll("-", ".")}` : ""}{P.d_mgmt ? ` · 관리처분인가 ${P.d_mgmt.replaceAll("-", ".")}` : ""} · {P.h0 ? P.h0.toLocaleString() : "—"}→{P.h1 ? P.h1.toLocaleString() : "—"}세대
                 <span className="block text-[11px] text-slate-400 mt-0.5">서울시 도시정비사업 통계(분기 갱신) — 최근 인가가 늦게 반영될 수 있어 아래 단계는 바꿀 수 있습니다. 조합설립인가일은 재초환 개시시점에 쓰입니다.</span>
               </p>
             ) : (
@@ -278,7 +278,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
         <Step n="5" title="분담금 (84㎡ 배정 기준, 환급은 음수)" done={share !== null}>
           <div className="flex gap-2 mb-3 text-xs font-bold">
             {[["formula", "간이 산식"], ["direct", "직접 입력(조합 발표값)"]].map(([v, l]) => (
-              <button key={v} data-testid={`add-share-${v}`} onClick={() => setShareMode(v)} className={`px-3 py-1.5 rounded-lg ${shareMode === v ? "bg-[#1F3864] text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>
+              <button key={v} data-testid={`add-share-${v}`} onClick={() => setShareMode(v)} className={`px-3 py-1.5 rounded-lg ${shareMode === v ? "bg-[#0071e3] text-white" : "bg-slate-100 text-slate-600"}`}>{l}</button>
             ))}
           </div>
           {shareMode === "direct" ? (
@@ -291,7 +291,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
                 <span>조합원분양가(84㎡)</span><input type="number" step="0.1" value={member} onChange={(e) => setMember(e.target.value)} className={input} placeholder={memberV ? fmt(memberV, 2) : "억"} /><span>억</span>
                 <span className="ml-3">− 종전평가액</span><input type="number" step="0.1" value={prev} onChange={(e) => setPrev(e.target.value)} className={input} placeholder={prevV ? fmt(prevV, 2) : "억"} /><span>억</span>
                 <span className="ml-1">× 비례율</span><input type="number" step="1" value={ratio} onChange={(e) => setRatio(e.target.value)} className={input} /><span>%</span>
-                <span className="ml-3 font-bold text-[#1F3864]">= 분담금 {share !== null ? `${fmt(share, 2)}억` : "-"}</span>
+                <span className="ml-3 font-bold text-[#0071e3]">= 분담금 {share !== null ? `${fmt(share, 2)}억` : "-"}</span>
               </div>
               <p className="text-[11px] text-amber-700">빈칸이면 검증 4개 단지(정비계획 고시) 평균 비율로 추정합니다: 조합원분양가 = 신축 시세 × {SHARE_DEFAULTS.memberToNew}, 종전평가 = 매수가 × {SHARE_DEFAULTS.prevToBuy}, 비례율 {SHARE_DEFAULTS.ratio * 100}% [가정]. 고시·조합 자료가 있으면 꼭 바꿔 넣으세요.</p>
             </div>
@@ -303,7 +303,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4">
           <div className="text-xs text-slate-700" data-testid="add-preview">
             {preview ? (
-              <>미리보기(기준 가정): 총투자금 <b>{fmt(preview.totalCost)}억</b> → 입주시 가치 <b>{fmt(preview.VT)}억</b> · 연환산 <b className="text-[#1F3864]">{fmt(preview.annualReturn * 100, 2)}%</b> · 위험조정 <b>{fmt(preview.riskAdj * 100, 2)}%p</b>
+              <>미리보기(기준 가정): 총투자금 <b>{fmt(preview.totalCost)}억</b> → 입주시 가치 <b>{fmt(preview.VT)}억</b> · 연환산 <b className="text-[#0071e3]">{fmt(preview.annualReturn * 100, 2)}%</b> · 위험조정 <b>{fmt(preview.riskAdj * 100, 2)}%p</b>
                 {(preview.annualReturn > 0.10 || preview.annualReturn < 0) && (
                   <div data-testid="add-warn" className="mt-1.5 text-rose-600 font-semibold">⚠ 결과가 {preview.annualReturn > 0.10 ? "비정상적으로 높습니다(연 10% 초과)" : "음수입니다"}. 비교 신축단지가 대상 단지와 입지·규모가 맞는지, 분담금 기본값 대신 고시·조합 자료를 넣었는지 확인하세요.</div>
                 )}
@@ -311,7 +311,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
             ) : "보유 평형·비교 신축단지·분담금을 정하면 미리보기가 나옵니다."}
           </div>
           <button data-testid="add-submit" disabled={!ready} onClick={() => { onAdd(build()); }}
-            className="px-4 py-2 rounded-lg bg-[#1F3864] text-white text-sm font-bold disabled:opacity-40">비교 목록에 추가</button>
+            className="px-5 py-2 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-sm font-medium disabled:opacity-40">비교 목록에 추가</button>
         </div>
       )}
     </div>

@@ -33,16 +33,15 @@ export default function PriceFlow({ list, colorOf, fmtYM, basisNote }) {
   };
 
   return (
-    <section id="flow" data-testid="sec-flow" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 scroll-mt-20">
+    <section id="flow" data-testid="sec-flow" className="bg-white rounded-[28px] p-6 sm:p-10 scroll-mt-16">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-5 border-b border-slate-100 gap-4">
         <div>
-          <span className="text-xs font-black tracking-widest text-[#1F3864] uppercase">SECTION 03-1</span>
-          <h2 className="text-2xl font-black text-slate-900 mt-0.5">시세 흐름 비교 — 언제 역전되고 좁혀지나</h2>
+          <h2 className="text-[28px] sm:text-[34px] leading-tight font-bold text-slate-900 mt-0.5">시세 흐름 비교 — 언제 역전되고 좁혀지나</h2>
           <p className="text-xs text-slate-500 mt-1">실선 = 지난 12개월 실거래(월 중위), 점선 = 기대가격 경로(단계 사이엔 완만히 오르고, ○ 단계 통과 시 한 번 더 뛰어 입주 때 신축가치에 도달). 단지를 2개 이상 고르면 역전·격차 변화를 자동으로 짚어 줍니다.</p>
         </div>
         <div className="inline-flex p-1 rounded-xl bg-slate-100 text-xs font-bold">
           {[["p84", "84㎡ 환산가"], ["rep", "대표 평형 매매가"]].map(([v, l]) => (
-            <button key={v} data-testid={`flow-mode-${v}`} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${mode === v ? "bg-white text-[#1F3864] shadow-sm" : "text-slate-600"}`}>{l}</button>
+            <button key={v} data-testid={`flow-mode-${v}`} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-lg whitespace-nowrap ${mode === v ? "bg-white text-[#1d1d1f] shadow-sm" : "text-slate-600"}`}>{l}</button>
           ))}
         </div>
       </div>
@@ -54,7 +53,7 @@ export default function PriceFlow({ list, colorOf, fmtYM, basisNote }) {
             <button key={r.id} data-testid={`flow-pick-${r.id}`} onClick={() => toggle(r.id)}
               className={`px-2.5 py-1 rounded-full border text-xs font-semibold flex items-center gap-1.5 ${on ? "bg-white" : "bg-slate-50 text-slate-400 border-slate-200"}`}
               style={on ? { borderColor: colorOf(r.id), color: colorOf(r.id) } : {}}>
-              <span className="w-2.5 h-2.5 rounded-full" style={{ background: on ? colorOf(r.id) : "#CBD5E1" }}></span>{r.name}
+              <span className="w-2.5 h-2.5 rounded-full" style={{ background: on ? colorOf(r.id) : "#d2d2d7" }}></span>{r.name}
             </button>
           );
         })}
@@ -67,11 +66,11 @@ export default function PriceFlow({ list, colorOf, fmtYM, basisNote }) {
       <div className="h-96 w-full mt-3" data-testid="flow-chart">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart margin={{ top: 20, right: 30, left: 10, bottom: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-            <XAxis type="number" dataKey="t" domain={[tMin, tMax]} ticks={ticks} tickFormatter={(t) => fmtYM(t)} stroke="#64748B" fontSize={11} allowDuplicatedCategory={false} />
-            <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v}억`} domain={["auto", "auto"]} width={55} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#e8e8ed" />
+            <XAxis type="number" dataKey="t" domain={[tMin, tMax]} ticks={ticks} tickFormatter={(t) => fmtYM(t)} stroke="#86868b" fontSize={11} allowDuplicatedCategory={false} />
+            <YAxis stroke="#86868b" fontSize={11} tickFormatter={(v) => `${v}억`} domain={["auto", "auto"]} width={55} />
             <Tooltip content={<Tip />} />
-            <ReferenceLine x={0} stroke="#475569" strokeDasharray="4 4" label={{ value: "현재", position: "top", fontSize: 11, fill: "#475569" }} />
+            <ReferenceLine x={0} stroke="#6e6e73" strokeDasharray="4 4" label={{ value: "현재", position: "top", fontSize: 11, fill: "#6e6e73" }} />
             {series.map((s) => [
               <Line key={`${s.id}p`} name={`${s.id}|past`} data={s.past} dataKey="v" type="monotone" stroke={colorOf(s.id)} strokeWidth={2.5} dot={{ r: 2.5 }} isAnimationActive={false} />,
               <Line key={`${s.id}f`} name={`${s.id}|fut`} data={s.fut} dataKey="v" type="linear" stroke={colorOf(s.id)} strokeWidth={2.5} strokeDasharray="7 4"

@@ -126,11 +126,10 @@ export default function KakaoMap({ list, colorOf, goDetail, stages }) {
   const missing = status === "ok" && !pending ? list.filter((c) => pos[cxKey(c)] === null).map((c) => c.name) : [];
 
   return (
-    <section id="map" data-testid="sec-map" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 scroll-mt-20">
+    <section id="map" data-testid="sec-map" className="bg-white rounded-[28px] p-6 sm:p-10 scroll-mt-16">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between pb-5 border-b border-slate-100 gap-3">
         <div>
-          <span className="text-xs font-black tracking-widest text-[#1F3864] uppercase">SECTION 03-2</span>
-          <h2 className="text-2xl font-black text-slate-900 mt-0.5">단지 위치 · 비교 신축단지 지도</h2>
+          <h2 className="text-[28px] sm:text-[34px] leading-tight font-bold text-slate-900 mt-0.5">단지 위치 · 비교 신축단지 지도</h2>
           <p className="text-xs text-slate-500 mt-1">단지를 고르면 신축 시세 근거로 쓴 비교 신축단지를 점선으로 잇고 거리를 보여 줍니다. 굵은 점선 = 시세 산정에 반영, 가는 점선 = 참고치(가중치 0).</p>
         </div>
         {status === "ok" && (
@@ -168,14 +167,14 @@ export default function KakaoMap({ list, colorOf, goDetail, stages }) {
             <div className="space-y-3 text-xs" data-testid="map-panel">
               {cur && (
                 <div className="rounded-xl border border-slate-200 p-3">
-                  <div className="font-black text-sm" style={{ color: colorOf(cur.id) }}>{cur.name}</div>
+                  <div className="font-bold text-sm" style={{ color: colorOf(cur.id) }}>{cur.name}</div>
                   <div className="text-slate-500 mt-0.5">{curPos ? curPos.label : curPos === null ? "위치를 찾지 못함" : "위치 찾는 중…"}</div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-slate-700">
-                    <span>연환산 <b className="text-[#1F3864]">{pct(cur.annualReturn)}</b></span>
+                    <span>연환산 <b className="text-[#0071e3]">{pct(cur.annualReturn)}</b></span>
                     <span>단계 <b>{stages[cur.stageIdx]}</b></span>
                     <span>입주까지 <b>{cur.years.toFixed(1)}년</b></span>
                   </div>
-                  <button onClick={() => goDetail(cur.id)} className="mt-2 font-semibold text-[#1F3864] hover:underline">근거 데이터 보기 ↓</button>
+                  <button onClick={() => goDetail(cur.id)} className="mt-2 font-semibold text-[#0066cc] hover:underline">근거 데이터 보기 ↓</button>
                 </div>
               )}
               <div className="rounded-xl border border-slate-200 overflow-hidden">

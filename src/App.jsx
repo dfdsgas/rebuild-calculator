@@ -23,8 +23,8 @@ import { stageIdxOf, DATE_ROWS } from './projects.js';
 
 const BASE_ADJ = { valueAdj: 0, yearAdj: 0, growth: 0.035 };
 const GROWTH_PRESETS = [[0, "0%"], [0.02, "2.0%"], [0.035, "3.5%"], [0.053, "5.3%"]];
-const COLORS = { sinbanpo2: "#3B82F6", apgujeong5: "#F59E0B", eunma: "#10B981", jamsil5: "#1F3864" };
-const EXTRA_COLORS = ["#E11D48", "#8B5CF6", "#0EA5E9", "#84CC16", "#F97316", "#14B8A6", "#A855F7", "#64748B"];
+const COLORS = { sinbanpo2: "#0071E3", apgujeong5: "#FF9F0A", eunma: "#34C759", jamsil5: "#5E5CE6" };
+const EXTRA_COLORS = ["#FF375F", "#30B0C7", "#BF5AF2", "#AC8E68", "#FF6961", "#64D2FF", "#FFCC00", "#8E8E93"];
 const STORE_KEY = "rebuild-calculator-custom-v1";
 const loadCustom = () => { try { const v = JSON.parse(window.localStorage.getItem(STORE_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 const HIDE_KEY = "rebuild-calculator-hidden-v1";
@@ -45,6 +45,30 @@ const fmtYM = (t) => { const tot = SCHEDULE_BASE.y * 12 + (SCHEDULE_BASE.m - 1) 
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 const isBase = (a) => near(a.valueAdj, 0) && near(a.yearAdj, 0) && near(a.growth, BASE_ADJ.growth);
 
+const TABS = [
+  ["assume", "가정 설정", "신축 시세·사업기간·상승률을 단지별로 조정"],
+  ["table", "비교표·차트", "총투자금부터 연환산 수익률까지 한 표로"],
+  ["flow", "시세 흐름", "언제 역전되고 좁혀지는지 시점별로"],
+  ["map", "위치 지도", "비교 신축단지와의 거리"],
+  ["stage", "사업단계", "단계를 넘을 때마다 오르는 기대가격"],
+  ["sens", "민감도", "결과를 좌우하는 변수 찾기"],
+  ["evidence", "근거 데이터", "실거래·고시·재초환 산정 과정"],
+  ["guide", "이용 방법", "처음 쓰는 분을 위한 안내"],
+];
+function ToolIcon({ k }) {
+  const c = "#0071e3", P = { fill: "none", stroke: c, strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" };
+  const g = {
+    assume: <><line x1="6" y1="12" x2="38" y2="12" {...P} /><circle cx="16" cy="12" r="4" fill="#fff" {...P} /><line x1="6" y1="24" x2="38" y2="24" {...P} /><circle cx="30" cy="24" r="4" fill="#fff" {...P} /><line x1="6" y1="36" x2="38" y2="36" {...P} /><circle cx="21" cy="36" r="4" fill="#fff" {...P} /></>,
+    table: <><rect x="5" y="7" width="34" height="30" rx="4" {...P} /><line x1="5" y1="16" x2="39" y2="16" {...P} /><line x1="17" y1="16" x2="17" y2="37" {...P} /></>,
+    flow: <><polyline points="5,34 15,26 23,29 39,10" {...P} /><polyline points="5,38 17,33 27,22 39,20" {...P} strokeDasharray="3 4" /></>,
+    map: <><path d="M22 39s12-11 12-20a12 12 0 0 0-24 0c0 9 12 20 12 20z" {...P} /><circle cx="22" cy="19" r="4" {...P} /></>,
+    stage: <><polyline points="5,36 13,36 13,28 21,28 21,20 29,20 29,12 39,12" {...P} /></>,
+    sens: <><line x1="22" y1="6" x2="22" y2="38" {...P} /><line x1="8" y1="12" x2="36" y2="12" {...P} /><line x1="12" y1="21" x2="33" y2="21" {...P} /><line x1="15" y1="30" x2="28" y2="30" {...P} /></>,
+    evidence: <><path d="M10 5h17l8 8v26H10z" {...P} /><line x1="15" y1="21" x2="30" y2="21" {...P} /><line x1="15" y1="28" x2="30" y2="28" {...P} /></>,
+    guide: <><circle cx="22" cy="22" r="16" {...P} /><path d="M17 17a5 5 0 1 1 7 4.6c-1.3.6-2 1.6-2 3v1" {...P} /><circle cx="22" cy="31" r="0.5" {...P} /></>,
+  };
+  return <svg viewBox="0 0 44 44" className="w-10 h-10">{g[k]}</svg>;
+}
 function SrcBadge({ src, date }) {
   if (src === "snap") return <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold whitespace-nowrap">{date ? `${date.slice(2).replaceAll("-", ".")} 조회` : "추가 시 조회"}</span>;
   return src === "live"
@@ -52,12 +76,12 @@ function SrcBadge({ src, date }) {
     : <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold whitespace-nowrap">'26.8 수집</span>;
 }
 function GradeBadge({ g, testid }) {
-  return <span data-testid={testid} title={GRADE_NOTE[g]} className={`px-1.5 py-0.5 rounded text-[10px] font-black ${GRADE_STYLE[g]}`}>신뢰도 {g}</span>;
+  return <span data-testid={testid} title={GRADE_NOTE[g]} className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${GRADE_STYLE[g]}`}>신뢰도 {g}</span>;
 }
 function Chip({ active, onClick, children, testid }) {
   return (
     <button onClick={onClick} data-testid={testid}
-      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${active ? "bg-[#1F3864] text-white border-[#1F3864]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"}`}>
+      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${active ? "bg-[#0071e3] text-white border-[#0071e3]" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"}`}>
       {children}
     </button>
   );
@@ -67,7 +91,7 @@ function Toggle({ value, options, onChange, testid }) {
     <div className="inline-flex p-1 rounded-xl bg-slate-100 text-xs font-bold">
       {options.map(([v, label]) => (
         <button key={v} data-testid={`${testid}-${v}`} onClick={() => onChange(v)}
-          className={`px-3 py-1.5 rounded-lg transition ${value === v ? "bg-white text-[#1F3864] shadow-sm" : "text-slate-600"}`}>{label}</button>
+          className={`px-3 py-1.5 rounded-lg transition ${value === v ? "bg-white text-[#1d1d1f] shadow-sm" : "text-slate-600"}`}>{label}</button>
       ))}
     </div>
   );
@@ -77,12 +101,12 @@ function RangeRow({ label, valueText, valueClass = "text-slate-800", sub, min, m
     <div className="space-y-1.5">
       <div className="flex justify-between items-baseline gap-2">
         <label className="text-xs font-bold text-slate-700">{label}</label>
-        <span className={`text-base font-black ${valueClass}`}>{valueText}</span>
+        <span className={`text-base font-bold ${valueClass}`}>{valueText}</span>
       </div>
       {sub && <div className="text-[11px] text-slate-500 text-right -mt-1">{sub}</div>}
       <input type="range" min={min} max={max} step={step} value={value} data-testid={testid}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#1F3864]" />
+        className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#0071e3]" />
       {children && <div className="flex flex-wrap gap-1">{children}</div>}
     </div>
   );
@@ -91,8 +115,7 @@ function SectionHead({ no, title, desc, right }) {
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-5 border-b border-slate-100 gap-4">
       <div>
-        <span className="text-xs font-black tracking-widest text-[#1F3864] uppercase">SECTION {no}</span>
-        <h2 className="text-2xl font-black text-slate-900 mt-0.5">{title}</h2>
+        <h2 className="text-[28px] sm:text-[34px] leading-tight font-bold text-slate-900 mt-0.5">{title}</h2>
         {desc && <p className="text-xs text-slate-500 mt-1">{desc}</p>}
       </div>
       {right}
@@ -102,7 +125,7 @@ function SectionHead({ no, title, desc, right }) {
 function ComplexSelect({ value, onChange, testid, list }) {
   return (
     <select data-testid={testid} value={value} onChange={(e) => onChange(e.target.value)}
-      className="text-sm font-bold border border-slate-300 rounded-xl px-3 py-2 bg-white text-[#1F3864]">
+      className="text-sm font-bold border border-slate-300 rounded-xl px-3 py-2 bg-white text-[#0071e3]">
       {list.map((c) => <option key={c.id} value={c.id}>{c.name}{c.isCustom ? " (추가)" : ""}</option>)}
     </select>
   );
@@ -143,6 +166,8 @@ export default function App() {
   const [sensId, setSensId] = useState("jamsil5");
   const [pathId, setPathId] = useState("jamsil5");
   const [detailId, setDetailId] = useState("jamsil5");
+  const [tab, setTab] = useState("assume");
+  const [showManage, setShowManage] = useState(false);
   const [live, setLive] = useState(null);
   const [liveStatus, setLiveStatus] = useState("loading");
   const [liveReason, setLiveReason] = useState("");
@@ -203,7 +228,9 @@ export default function App() {
   const activeById = (id) => ACTIVE.find((c) => c.id === id);
   const d = pick(detailId);
 
-  const goDetail = (id) => { setDetailId(id); const el = document.getElementById("evidence"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const openTab = (k) => { setTab(k); setTimeout(() => { const el = document.getElementById("panel"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30); };
+  const goDetail = (id) => { setDetailId(id); openTab("evidence"); };
+  const focusCx = (id) => { setDetailId(id); setPathId(id); setSensId(id); };
 
   // 민감도: 상승률 추이
   const growthData = useMemo(() => {
@@ -247,33 +274,31 @@ export default function App() {
   const pathData = p.path.filter((s, k) => k >= p.stageIdx).map((s) => ({ ...s, label: s.k === p.stageIdx ? `현재(${STAGES[p.stageIdx]})` : s.stage, priceR: +s.price.toFixed(2) }));
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24">
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <span className="w-3.5 h-3.5 rounded-full bg-[#1F3864]"></span>
-            <span className="font-extrabold text-xl tracking-tight text-[#1F3864]">재건축 수익계산기</span>
-          </div>
-          <nav className="flex items-center gap-4 text-sm font-semibold text-slate-600">
-            <a href="#flow" className="hidden md:inline hover:text-[#1F3864]">시세 흐름</a>
-            <a href="#map" className="hidden md:inline hover:text-[#1F3864]">지도</a>
-            <a href="#stage" className="hidden md:inline hover:text-[#1F3864]">사업단계</a>
-            <a href="#sens" className="hidden md:inline hover:text-[#1F3864]">민감도</a>
-            <a href="#evidence" className="hidden sm:inline hover:text-[#1F3864]">근거 데이터</a>
-            <a href="#guide" className="hover:text-[#1F3864]">이용 방법 →</a>
+    <div className="min-h-screen bg-[#f5f5f7] text-slate-800 pb-24">
+      <header className="sticky top-0 z-50 bg-[rgba(251,251,253,0.8)] backdrop-blur-xl backdrop-saturate-150 border-b border-black/[0.06]">
+        <div className="max-w-[1260px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between">
+          <a href="#top" onClick={() => setTab("assume")} className="text-[17px] font-semibold tracking-tight text-[#1d1d1f]">재건축 수익계산기</a>
+          <nav className="flex items-center gap-5 sm:gap-7 text-[12px] text-[#1d1d1f]/80">
+            {TABS.filter((t) => t[0] !== "assume" && t[0] !== "guide").map(([k, l]) => <button key={k} onClick={() => openTab(k)} className="hidden md:inline hover:text-[#0071e3]">{l}</button>)}
+            <button onClick={() => openTab("guide")} className="hover:text-[#0071e3]">이용 방법</button>
           </nav>
         </div>
       </header>
 
-      <section className="bg-gradient-to-b from-white to-slate-100 border-b border-slate-200 py-14 px-4">
-        <div className="max-w-5xl mx-auto text-center">
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
-            재건축, <span className="text-[#1F3864] underline decoration-4 decoration-amber-400">지금 사면 얼마 남을까?</span>
-          </h1>
-          <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed">
-            서울 주요 재건축 4개 단지를 <strong>전용 84㎡ 배정 기준</strong>으로 비교합니다. 사업단계별 위험과 자금이 묶이는 기간까지 반영하고, 가정은 <strong>단지별로</strong> 바꿔볼 수 있습니다.
-          </p>
-          <div className="mt-5 inline-flex flex-col sm:flex-row items-center gap-2 sm:gap-3 bg-white border border-slate-200 rounded-xl px-3 py-2 shadow-sm" data-testid="data-status">
+      {/* ===================== 스토어형 머리말 ===================== */}
+      <section id="top" className="max-w-[1260px] mx-auto px-4 sm:px-6 pt-12 sm:pt-20 pb-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <h1 className="text-[44px] sm:text-[72px] leading-none font-semibold tracking-[-0.045em] text-[#1d1d1f]">재건축 수익계산기</h1>
+          <div className="md:text-right">
+            <p className="text-[21px] sm:text-[24px] leading-[1.25] font-semibold text-[#1d1d1f]">지금 사면 얼마 남을까?<br />단지별로 나란히 비교해 보세요.</p>
+            <div className="mt-2 flex md:justify-end gap-4 text-[14px]">
+              <button onClick={() => openTab("evidence")} className="text-[#0066cc] hover:underline">데이터 출처 보기 ↗</button>
+              <button onClick={() => openTab("guide")} className="text-[#0066cc] hover:underline">이용 방법 ↗</button>
+            </div>
+          </div>
+        </div>
+        <div className="mt-6">
+          <div className="inline-flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 bg-white rounded-2xl sm:rounded-full px-4 py-2 shadow-[0_1px_3px_rgba(0,0,0,0.06)]" data-testid="data-status">
             <span className="flex items-center gap-1.5 text-xs font-semibold">
               <span className={`w-2 h-2 rounded-full ${liveStatus === "ok" ? (useLive ? "bg-emerald-500" : "bg-slate-400") : liveStatus === "loading" ? "bg-amber-400 animate-pulse" : "bg-rose-500"}`}></span>
               {liveStatus === "loading" && "국토부 실거래가 조회 중…"}
@@ -282,23 +307,188 @@ export default function App() {
             </span>
             <div className="inline-flex p-0.5 rounded-lg bg-slate-100 text-[11px] font-bold">
               <button data-testid="data-live" disabled={liveStatus !== "ok"} onClick={() => setDataMode("live")}
-                className={`px-2.5 py-1 rounded-md ${useLive ? "bg-white text-[#1F3864] shadow-sm" : "text-slate-500"} disabled:opacity-40`}>실시간</button>
+                className={`px-2.5 py-1 rounded-md ${useLive ? "bg-white text-[#1d1d1f] shadow-sm" : "text-slate-500"} disabled:opacity-40`}>실시간</button>
               <button data-testid="data-fixed" onClick={() => setDataMode("fixed")}
-                className={`px-2.5 py-1 rounded-md ${!useLive ? "bg-white text-[#1F3864] shadow-sm" : "text-slate-500"}`}>고정 기준</button>
+                className={`px-2.5 py-1 rounded-md ${!useLive ? "bg-white text-[#1d1d1f] shadow-sm" : "text-slate-500"}`}>고정 기준</button>
             </div>
           </div>
         </div>
       </section>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 space-y-16">
+      {/* ===================== 단지 아이콘 줄 ===================== */}
+      <section className="max-w-[1260px] mx-auto px-4 sm:px-6" data-testid="cx-nav">
+        <div className="flex gap-4 sm:gap-7 overflow-x-auto no-scrollbar py-6">
+          {ranked.map((c) => {
+            const col = colorOf(c.id), on = d && d.id === c.id;
+            return (
+              <button key={c.id} data-testid={`nav-${c.id}`} onClick={() => focusCx(c.id)} className="shrink-0 w-[96px] flex flex-col items-center text-center group">
+                <span className={`w-[84px] h-[84px] rounded-[22px] flex items-end justify-center gap-[5px] pb-3 transition group-hover:scale-[1.04] ${on ? "ring-2 ring-offset-2 ring-offset-[#f5f5f7]" : ""}`}
+                  style={{ background: `linear-gradient(160deg, ${col}38, ${col}12)`, "--tw-ring-color": col }}>
+                  {[26, 44, 34].map((h, k) => <span key={k} className="w-[12px] rounded-t-[3px]" style={{ height: h, background: col, opacity: k === 1 ? 1 : 0.55 }} />)}
+                </span>
+                <span className="mt-2.5 text-[13px] font-medium text-[#1d1d1f] leading-tight">{c.name}</span>
+                <span className="text-[11px] text-[#6e6e73] mt-0.5">{fmtPct(c.annualReturn)} · {STAGES[c.stageIdx]}</span>
+              </button>
+            );
+          })}
+          <button data-testid="add-open" onClick={() => setShowAdd(!showAdd)} className="shrink-0 w-[96px] flex flex-col items-center text-center group">
+            <span className="w-[84px] h-[84px] rounded-[22px] border-2 border-dashed border-[#c7c7cc] flex items-center justify-center text-[34px] font-light text-[#86868b] group-hover:border-[#0071e3] group-hover:text-[#0071e3] transition">+</span>
+            <span className="mt-2.5 text-[13px] font-medium text-[#1d1d1f]">단지 추가</span>
+            <span className="text-[11px] text-[#6e6e73] mt-0.5">서울 재건축 검색</span>
+          </button>
+        </div>
+      </section>
+      {showAdd && <div className="max-w-[1260px] mx-auto px-4 sm:px-6 pb-6"><AddComplex onAdd={addCustom} onClose={() => setShowAdd(false)} projects={proj.rows} projKind={proj.kind} /></div>}
+
+      {/* ===================== 진열대 1: 수익률 순위 ===================== */}
+      <section id="rank" data-testid="sec-rank" className="max-w-[1260px] mx-auto px-4 sm:px-6 pt-6 scroll-mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2">
+          <h2 className="text-[24px] sm:text-[28px] leading-tight font-semibold tracking-[-0.03em]"><span className="text-[#1d1d1f]">수익률 순위.</span> <span className="text-[#6e6e73]">{rankBy === "annual" ? "연환산 수익률이 높은 순서예요." : "위험을 뺀 초과수익이 높은 순서예요."}</span></h2>
+          <div className="flex items-center gap-4 text-[13px] text-[#6e6e73]">
+            <span>총투자금 <b className="text-[#1d1d1f] font-medium">{basis === "self" ? "자체 산정" : "민간 분석값"}</b></span>
+            <button onClick={() => setShowManage(!showManage)} data-testid="manage-open" className="text-[#0066cc] hover:underline">비교 대상 관리 {showManage ? "닫기" : "›"}</button>
+          </div>
+        </div>
+        {showManage && <div className="mb-3">
+          <div data-testid="manage-bar" className="bg-white rounded-xl border border-slate-200 p-3 flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700">비교 대상 {SHOWN.length}개 <span className="font-normal text-slate-500">— 눌러서 표시/숨기기, 추가 단지는 ✕로 삭제</span></span>
+              <div className="flex items-center gap-2 text-[11px]">
+                {hidden.length > 0 && <button data-testid="show-all" onClick={() => setHidden([])} className="font-semibold text-[#0066cc] hover:underline">숨긴 단지 모두 표시</button>}
+                {custom.length > 0 && (confirmDel === "__all__"
+                  ? <span className="flex items-center gap-1"><span className="text-rose-600 font-bold">추가 단지 {custom.length}개 모두 삭제할까요?</span>
+                      <button data-testid="del-all-yes" onClick={removeAllCustom} className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">삭제</button>
+                      <button onClick={() => setConfirmDel(null)} className="px-2 py-0.5 rounded bg-slate-100 font-bold">취소</button></span>
+                  : <button data-testid="del-all" onClick={() => setConfirmDel("__all__")} className="font-semibold text-rose-600 hover:underline">추가 단지 전체 삭제</button>)}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {ALL.map((c) => {
+                const on = !hidden.includes(c.id);
+                return (
+                  <span key={c.id} className={`inline-flex items-center rounded-full border text-xs font-semibold overflow-hidden ${on ? "border-[#0071e3] bg-indigo-50 text-[#0071e3]" : "border-slate-200 bg-slate-50 text-slate-400 line-through"}`}>
+                    <button data-testid={`toggle-${c.id}`} onClick={() => toggleHide(c.id)} title={on ? "숨기기" : "다시 표시"} className="px-2.5 py-1">
+                      {on ? "✓ " : ""}{c.name}{c.isCustom ? " (추가)" : ""}
+                    </button>
+                    {c.isCustom && (confirmDel === c.id
+                      ? <span className="flex items-center gap-1 pr-1.5 no-underline"><button data-testid={`del-yes-${c.id}`} onClick={() => removeCustom(c.id)} className="px-1.5 rounded bg-rose-600 text-white">삭제</button><button onClick={() => setConfirmDel(null)} className="px-1.5 rounded bg-slate-200 text-slate-700">취소</button></span>
+                      : <button data-testid={`del-${c.id}`} onClick={() => setConfirmDel(c.id)} title="삭제" className="pr-2 pl-0.5 text-slate-400 hover:text-rose-600">✕</button>)}
+                  </span>
+                );
+              })}
+            </div>
+            {SHOWN.length <= 1 && <span className="text-[11px] text-amber-700">최소 1개 단지는 표시되어야 합니다.</span>}
+          </div>
+
+        </div>}
+          {custom.length > 0 && (
+            <p className="text-[11px] text-slate-500">· 기본 4개 단지는 고시·조합 자료로 정밀 검증한 사례, <span className="text-sky-700 font-bold">사용자 추가</span> 단지는 자동 조회 + 입력값 기반 추정입니다. 추가 단지는 이 브라우저에만 저장됩니다.</p>
+          )}
+
+        <div className="-mx-4 sm:-mx-6 overflow-x-auto no-scrollbar">
+          <div className="flex gap-5 px-4 sm:px-6 pt-3 pb-10 snap-x snap-mandatory w-max">
+            {ranked.map((c, idx) => {
+              const col = colorOf(c.id); const top = c.ownTrades.find((t) => t.key === c.rep.key) || c.ownTrades[0];
+              const ms = (c.repMonthly || []).map((m) => m[1]); const mn = Math.min(...ms), mx = Math.max(...ms);
+              const spark = ms.length > 1 ? ms.map((v, k) => `${(k / (ms.length - 1)) * 116 + 2},${40 - (mx > mn ? (v - mn) / (mx - mn) : 0.5) * 34}`).join(" ") : null;
+              return (
+                <article key={c.id} data-testid={`card-${c.id}`} className="snap-start shrink-0 w-[300px] sm:w-[372px] rounded-[28px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[2px_4px_20px_rgba(0,0,0,0.16)] hover:-translate-y-0.5 transition overflow-hidden flex flex-col">
+                  <div className="px-7 pt-7 pb-6" style={{ background: `linear-gradient(165deg, ${col}2E, ${col}08 75%)` }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold" style={{ color: col }}>{idx + 1}위 · {STAGES[c.stageIdx]}</span>
+                      <div className="flex items-center gap-1">
+                        {!isBase(c.a) && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">가정 변경</span>}
+                        <GradeBadge g={c.grade} testid={`grade-${c.id}`} />
+                        {!c.isCustom && <button data-testid={`hide-${c.id}`} onClick={() => toggleHide(c.id)} disabled={SHOWN.length <= 1} title="이 단지 숨기기" className="ml-1 text-[#86868b] hover:text-[#1d1d1f] text-xs disabled:opacity-30">✕</button>}
+                      </div>
+                    </div>
+                    <h3 className="mt-2 text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#1d1d1f]">{c.name}</h3>
+                    <p className="text-[13px] text-[#6e6e73] mt-0.5">{c.location}{c.householdsBefore ? ` · ${c.householdsBefore.toLocaleString()}→${c.householdsAfter.toLocaleString()}세대` : c.buildYear ? ` · ${c.buildYear}년 준공` : ""}</p>
+                    {c.isCustom && (
+                      <div className="flex items-center justify-between mt-2 text-[10px]">
+                        <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">사용자 추가 · 자동 추정</span>
+                        {confirmDel === c.id
+                          ? <span className="flex items-center gap-1"><button data-testid={`remove-yes-${c.id}`} onClick={() => removeCustom(c.id)} className="px-2 py-0.5 rounded bg-rose-600 text-white font-semibold">삭제 확인</button><button onClick={() => setConfirmDel(null)} className="px-2 py-0.5 rounded bg-white font-semibold text-slate-600">취소</button></span>
+                          : <button data-testid={`remove-${c.id}`} onClick={() => setConfirmDel(c.id)} className="px-2 py-0.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold">삭제</button>}
+                      </div>
+                    )}
+                    <div className="mt-6 flex items-end justify-between gap-3">
+                      <div>
+                        <div className="text-[12px] text-[#6e6e73] mb-1">연환산 수익률</div>
+                        <div className={`text-[42px] sm:text-[52px] whitespace-nowrap leading-none font-semibold tracking-[-0.045em] ${!c.isValid ? "text-slate-400" : c.annualReturn >= 0 ? "text-[#1d1d1f]" : "text-rose-600"}`} data-testid={`annual-${c.id}`}>{fmtPct(c.annualReturn)}</div>
+                      </div>
+                      {spark && <svg viewBox="0 0 120 44" className="w-[84px] sm:w-[120px] h-[44px] shrink-0" aria-label="최근 12개월 실거래 월 중위가 추이"><polyline points={spark} fill="none" stroke={col} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" /></svg>}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#6e6e73]">
+                      <span>위험조정 <b className={`font-semibold ${c.riskAdj >= 0 ? "text-emerald-700" : "text-rose-600"}`} data-testid={`risk-${c.id}`}>{fmtPp(c.riskAdj)}</b></span>
+                      <span>단계 요구 {fmtPct(c.req, 1)}</span>
+                      <span>차익 <b className="font-semibold text-[#1d1d1f]">{fmtSigned(c.profit)}</b></span>
+                    </div>
+                  </div>
+                  <div className="px-7 py-5 space-y-2.5 text-[13px] flex-1">
+                    <div className="flex justify-between gap-2"><span className="text-[#6e6e73]">총투자 → 입주시 가치</span><span className="font-medium text-[#1d1d1f]">{fmtMoney(c.totalCost)} → {fmtMoney(c.VT)}</span></div>
+                    {c.selfBasis && levyMode !== "off" && <div className="flex justify-between"><span className="text-[#6e6e73]">재초환 {levyMode === "auto" ? "추정" : "입력"}</span><span className="font-medium text-rose-600" data-testid={`levy-card-${c.id}`}>{fmtMoney(c.levy)}</span></div>}
+                    <div className="flex justify-between"><span className="text-[#6e6e73]">실투자금(전세 끼고)</span><span className="font-medium text-[#1d1d1f]" data-testid={`gap-${c.id}`}>{c.gap === null ? "전세 미입력" : fmtMoney(c.gap)}</span></div>
+                    <div className="flex justify-between gap-2"><span className="text-[#6e6e73]">적용 가정</span><span className="font-medium text-[#1d1d1f] text-right">{fmtVal(c.V0)} · {c.years.toFixed(1)}년 · 연 {(c.a.growth * 100).toFixed(1)}%</span></div>
+                    <div className="flex justify-between gap-2"><span className="text-[#6e6e73] whitespace-nowrap">다음 단계 기대</span><span className="font-medium text-[#1d1d1f] text-right">{c.next ? `${c.next.stage}(${fmtYM(c.next.t)}) 연 ${fmtPct(c.nextReturn, 1)}` : "-"}</span></div>
+                    <div className="pt-3 mt-1 border-t border-slate-100 text-[12px] leading-relaxed text-[#6e6e73] space-y-1">
+                      <div>현재 실거래 {top.label} 중위 {top.median.toFixed(1)}억 ({top.count}건, 최근 {fmtDate(top.last)}) <SrcBadge src={top.src} date={c.snapDate} /></div>
+                      <div>신축시세 근거 {c.compShort}</div>
+                    </div>
+                  </div>
+                  <div className="px-7 pb-7 flex items-center gap-4">
+                    <div className="flex-1">
+                      <div className="flex justify-between text-[11px] text-[#86868b] mb-1"><span>사업단계 {c.stageIdx + 1}/{STAGES.length}</span><span>{STAGES[c.stageIdx]}</span></div>
+                      <div className="w-full bg-[#e8e8ed] h-1 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${((c.stageIdx + 1) / STAGES.length) * 100}%`, background: col }} /></div>
+                    </div>
+                    <button onClick={() => goDetail(c.id)} data-testid={`evidence-link-${c.id}`} title="근거 데이터 보기" className="w-9 h-9 shrink-0 rounded-full bg-[#e8e8ed] hover:bg-[#d2d2d7] text-[#1d1d1f] text-[18px] leading-none flex items-center justify-center">›</button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== 진열대 2: 분석 도구 ===================== */}
+      <section className="max-w-[1260px] mx-auto px-4 sm:px-6" data-testid="tool-shelf">
+        <h2 className="text-[24px] sm:text-[28px] leading-tight font-semibold tracking-[-0.03em] mb-2"><span className="text-[#1d1d1f]">더 깊이 보기.</span> <span className="text-[#6e6e73]">가정을 바꾸고, 흐름과 근거를 확인하세요.</span></h2>
+        <div className="-mx-4 sm:-mx-6 overflow-x-auto no-scrollbar">
+          <div className="flex gap-4 px-4 sm:px-6 pt-3 pb-10 w-max">
+            {TABS.map(([k, l, desc]) => (
+              <button key={k} data-testid={`tool-${k}`} onClick={() => openTab(k)}
+                className={`shrink-0 w-[200px] sm:w-[220px] h-[220px] rounded-[24px] bg-white p-6 text-left flex flex-col shadow-[2px_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[2px_4px_20px_rgba(0,0,0,0.16)] hover:-translate-y-0.5 transition ${tab === k ? "ring-2 ring-[#0071e3]" : ""}`}>
+                <ToolIcon k={k} />
+                <span className="mt-auto text-[19px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">{l}</span>
+                <span className="mt-1 text-[13px] leading-snug text-[#6e6e73]">{desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== 탭 메뉴 (애플 제품 페이지형) ===================== */}
+      <div className="sticky top-12 z-40 bg-[rgba(245,245,247,0.85)] backdrop-blur-xl border-y border-black/[0.05]">
+        <div className="max-w-[1260px] mx-auto px-4 sm:px-6 overflow-x-auto no-scrollbar">
+          <div className="flex gap-1.5 py-2.5 w-max" data-testid="tabs">
+            {TABS.map(([k, l]) => (
+              <button key={k} data-testid={`tab-${k}`} onClick={() => openTab(k)}
+                className={`px-4 py-1.5 rounded-full text-[13px] whitespace-nowrap transition ${tab === k ? "bg-[#1d1d1f] text-white" : "text-[#1d1d1f] hover:bg-black/[0.05]"}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <main id="panel" className="max-w-[1260px] mx-auto px-4 sm:px-6 pt-8 space-y-10 scroll-mt-24">
+        {tab === "assume" && <>
         {/* ===================== 01 가정 ===================== */}
-        <section data-testid="sec-assume" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8">
+        <section data-testid="sec-assume" className="bg-white rounded-[28px] p-6 sm:p-10">
           <SectionHead no="01" title="핵심 가정 시뮬레이션"
             right={
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs text-slate-500 font-medium">전체 적용:</span>
                 <button onClick={() => applyPreset(-0.10, 2.0, 0.02)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">보수적</button>
-                <button data-testid="preset-base" onClick={() => applyPreset(0, 0, 0.035)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#1F3864]/10 hover:bg-[#1F3864]/20 text-[#1F3864]">기준값</button>
+                <button data-testid="preset-base" onClick={() => applyPreset(0, 0, 0.035)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0071e3]/10 hover:bg-[#0071e3]/20 text-[#0066cc]">기준값</button>
                 <button onClick={() => applyPreset(0.10, -1.0, 0.053)} className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">낙관적</button>
               </div>
             } />
@@ -349,7 +539,7 @@ export default function App() {
                   <div className="text-[11px] text-slate-500 flex justify-between pt-2"><span>−2년 순조</span><span>0년 기준</span><span>+3년 지연</span></div>
                 </div>
                 <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-100">
-                  <RangeRow label="신축 시세 연 상승률 (입주 시까지)" testid="all-growth" valueText={uG === null ? "단지별 상이" : `${(uG * 100).toFixed(1)}%`} valueClass="text-[#1F3864]"
+                  <RangeRow label="신축 시세 연 상승률 (입주 시까지)" testid="all-growth" valueText={uG === null ? "단지별 상이" : `${(uG * 100).toFixed(1)}%`} valueClass="text-[#0071e3]"
                     min="0" max="0.07" step="0.005" value={uG ?? avg("growth")} onChange={(v) => setAll("growth", v)} />
                   <div className="text-[11px] text-slate-500 flex justify-between pt-2"><span>0% 정체</span><span>2% 보수</span><span>3.5% 기준</span><span>5.3% 낙관</span></div>
                 </div>
@@ -365,14 +555,14 @@ export default function App() {
                   const vLow = c.valueLow / c.baseValue - 1, vHigh = c.valueHigh / c.baseValue - 1;
                   const yLow = c.yearsLow - c.baseYears, yHigh = c.yearsHigh - c.baseYears;
                   return (
-                    <div key={c.id} data-testid={`panel-${c.id}`} className={`rounded-xl border p-4 space-y-4 ${isBase(a) ? "border-slate-200 bg-slate-50/60" : "border-[#1F3864]/40 bg-indigo-50/30"}`}>
+                    <div key={c.id} data-testid={`panel-${c.id}`} className={`rounded-xl border p-4 space-y-4 ${isBase(a) ? "border-slate-200 bg-slate-50/60" : "border-[#0071e3]/40 bg-indigo-50/30"}`}>
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="font-black text-slate-900">{c.name}</div>
+                          <div className="font-bold text-slate-900">{c.name}</div>
                           <div className="text-[11px] text-slate-500">{STAGES[c.stageIdx]} · 총투자 {fmtMoney(r.totalCost)}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-lg font-black text-[#1F3864]" data-testid={`panel-annual-${c.id}`}>{fmtPct(r.annualReturn)}</div>
+                          <div className="text-lg font-bold text-[#1d1d1f]" data-testid={`panel-annual-${c.id}`}>{fmtPct(r.annualReturn)}</div>
                           <div className="text-[11px] text-slate-500">{rankOf(c.id)}위</div>
                         </div>
                       </div>
@@ -391,12 +581,12 @@ export default function App() {
                         <Chip active={near(a.yearAdj, 0)} onClick={() => setOne(c.id, "yearAdj", 0)}>기준 {c.baseYears}년</Chip>
                         {!c.isCustom && <Chip active={near(a.yearAdj, yHigh)} onClick={() => setOne(c.id, "yearAdj", yHigh)}>민간 {c.yearsHigh}년</Chip>}
                       </RangeRow>
-                      <RangeRow label="연 상승률" testid={`g-${c.id}`} valueText={`${(a.growth * 100).toFixed(1)}%`} valueClass="text-[#1F3864]"
+                      <RangeRow label="연 상승률" testid={`g-${c.id}`} valueText={`${(a.growth * 100).toFixed(1)}%`} valueClass="text-[#0071e3]"
                         min="0" max="0.07" step="0.005" value={a.growth} onChange={(v) => setOne(c.id, "growth", v)}>
                         {GROWTH_PRESETS.map(([g, t]) => <Chip key={t} active={near(a.growth, g)} onClick={() => setOne(c.id, "growth", g)}>{t}</Chip>)}
                       </RangeRow>
                       <div className="flex justify-between items-center pt-1">
-                        <button onClick={() => goDetail(c.id)} className="text-[11px] font-semibold text-[#1F3864] hover:underline">근거 데이터 보기 ↓</button>
+                        <button onClick={() => goDetail(c.id)} className="text-[11px] font-semibold text-[#0066cc] hover:underline">근거 데이터 보기 ↓</button>
                         <button onClick={() => resetOne(c.id)} disabled={isBase(a)} className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 disabled:opacity-40">기준값으로</button>
                       </div>
                     </div>
@@ -407,7 +597,7 @@ export default function App() {
           )}
 
           <div className="mt-6 border-t border-slate-100 pt-4">
-            <button data-testid="adv-toggle" onClick={() => setShowAdv(!showAdv)} className="text-xs font-bold text-slate-600 hover:text-[#1F3864]">
+            <button data-testid="adv-toggle" onClick={() => setShowAdv(!showAdv)} className="text-xs font-bold text-slate-600 hover:text-[#0071e3]">
               {showAdv ? "▾" : "▸"} 고급 가정 (취득·보유비용, 기준수익률, 재초환)
             </button>
             {showAdv && (
@@ -422,7 +612,7 @@ export default function App() {
                   </p>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-slate-700 mb-2">재건축부담금(재초환) — 자체 산정에만 적용, 입주 시 납부 · 현재 <span className="text-[#1F3864]">{levyMode === "auto" ? "자동 추정" : levyMode === "manual" ? "직접 입력" : "미반영"}</span></div>
+                  <div className="text-xs font-bold text-slate-700 mb-2">재건축부담금(재초환) — 자체 산정에만 적용, 입주 시 납부 · 현재 <span className="text-[#0071e3]">{levyMode === "auto" ? "자동 추정" : levyMode === "manual" ? "직접 입력" : "미반영"}</span></div>
                   {levyMode === "auto" && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
                       <RangeRow label="공시가격 현실화율" testid="rp" valueText={fmtPct(levyP.rp, 0)} min="0.5" max="1" step="0.01" value={levyP.rp} onChange={(v) => setLevyP({ ...levyP, rp: v })} />
@@ -460,119 +650,11 @@ export default function App() {
           </div>
         </section>
 
-        {/* ===================== 02 랭킹 ===================== */}
-        <section data-testid="sec-rank" className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <span className="text-xs font-black tracking-widest text-[#1F3864] uppercase">SECTION 02</span>
-              <h2 className="text-2xl font-black text-slate-900 mt-0.5">단지별 기대수익률 랭킹</h2>
-            </div>
-            <div className="flex flex-col sm:items-end gap-2">
-            <button data-testid="add-open" onClick={() => setShowAdd(!showAdd)} className="px-3 py-2 rounded-lg bg-[#1F3864] text-white text-xs font-bold hover:bg-[#162a4d]">＋ 다른 재건축 단지 추가</button>
-            <p className="text-xs text-slate-500 font-medium">
-              순위 기준: <strong className="text-[#1F3864]">{rankBy === "annual" ? "연환산 수익률(IRR)" : "위험조정 초과수익"}</strong> · 총투자금: <strong className="text-[#1F3864]">{basis === "self" ? "자체 산정" : "민간 분석값"}</strong>
-            </p>
-            </div>
-          </div>
-
-          {showAdd && <AddComplex onAdd={addCustom} onClose={() => setShowAdd(false)} projects={proj.rows} projKind={proj.kind} />}
-          <div data-testid="manage-bar" className="bg-white rounded-xl border border-slate-200 p-3 flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-700">비교 대상 {SHOWN.length}개 <span className="font-normal text-slate-500">— 눌러서 표시/숨기기, 추가 단지는 ✕로 삭제</span></span>
-              <div className="flex items-center gap-2 text-[11px]">
-                {hidden.length > 0 && <button data-testid="show-all" onClick={() => setHidden([])} className="font-semibold text-[#1F3864] hover:underline">숨긴 단지 모두 표시</button>}
-                {custom.length > 0 && (confirmDel === "__all__"
-                  ? <span className="flex items-center gap-1"><span className="text-rose-600 font-bold">추가 단지 {custom.length}개 모두 삭제할까요?</span>
-                      <button data-testid="del-all-yes" onClick={removeAllCustom} className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">삭제</button>
-                      <button onClick={() => setConfirmDel(null)} className="px-2 py-0.5 rounded bg-slate-100 font-bold">취소</button></span>
-                  : <button data-testid="del-all" onClick={() => setConfirmDel("__all__")} className="font-semibold text-rose-600 hover:underline">추가 단지 전체 삭제</button>)}
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {ALL.map((c) => {
-                const on = !hidden.includes(c.id);
-                return (
-                  <span key={c.id} className={`inline-flex items-center rounded-full border text-xs font-semibold overflow-hidden ${on ? "border-[#1F3864] bg-indigo-50 text-[#1F3864]" : "border-slate-200 bg-slate-50 text-slate-400 line-through"}`}>
-                    <button data-testid={`toggle-${c.id}`} onClick={() => toggleHide(c.id)} title={on ? "숨기기" : "다시 표시"} className="px-2.5 py-1">
-                      {on ? "✓ " : ""}{c.name}{c.isCustom ? " (추가)" : ""}
-                    </button>
-                    {c.isCustom && (confirmDel === c.id
-                      ? <span className="flex items-center gap-1 pr-1.5 no-underline"><button data-testid={`del-yes-${c.id}`} onClick={() => removeCustom(c.id)} className="px-1.5 rounded bg-rose-600 text-white">삭제</button><button onClick={() => setConfirmDel(null)} className="px-1.5 rounded bg-slate-200 text-slate-700">취소</button></span>
-                      : <button data-testid={`del-${c.id}`} onClick={() => setConfirmDel(c.id)} title="삭제" className="pr-2 pl-0.5 text-slate-400 hover:text-rose-600">✕</button>)}
-                  </span>
-                );
-              })}
-            </div>
-            {SHOWN.length <= 1 && <span className="text-[11px] text-amber-700">최소 1개 단지는 표시되어야 합니다.</span>}
-          </div>
-
-          {custom.length > 0 && (
-            <p className="text-[11px] text-slate-500">· 기본 4개 단지는 고시·조합 자료로 정밀 검증한 사례, <span className="text-sky-700 font-bold">사용자 추가</span> 단지는 자동 조회 + 입력값 기반 추정입니다. 추가 단지는 이 브라우저에만 저장됩니다.</p>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {ranked.map((c, idx) => {
-              const first = idx === 0; const top = c.ownTrades.find((t) => t.key === c.rep.key) || c.ownTrades[0];
-              return (
-                <div key={c.id} data-testid={`card-${c.id}`} className={`relative rounded-2xl bg-white p-5 flex flex-col shadow-sm hover:shadow-md transition ${first ? "ring-2 ring-[#1F3864]" : "border border-slate-200"}`}>
-                  <div className="flex items-center justify-between mb-3 gap-1">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black ${first ? "bg-[#1F3864] text-white" : "bg-slate-100 text-slate-600"}`}>{idx + 1}위</span>
-                    <div className="flex items-center gap-1">
-                      {!isBase(c.a) && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">가정 변경</span>}
-                      <GradeBadge g={c.grade} testid={`grade-${c.id}`} />
-                      {!c.isCustom && <button data-testid={`hide-${c.id}`} onClick={() => toggleHide(c.id)} disabled={SHOWN.length <= 1} title="이 단지 숨기기(상단 비교 대상에서 다시 표시)" className="ml-0.5 text-slate-300 hover:text-slate-600 text-xs font-bold disabled:opacity-30">✕</button>}
-                    </div>
-                  </div>
-                  <h3 className="text-lg font-black text-slate-900 tracking-tight">{c.name}</h3>
-                  <p className="text-xs text-slate-500 mb-3">{c.location}{c.householdsBefore ? ` · ${c.householdsBefore.toLocaleString()}→${c.householdsAfter.toLocaleString()}세대` : c.buildYear ? ` · ${c.buildYear}년 준공` : ""}</p>
-                  {c.isCustom && (
-                    <div className="flex items-center justify-between -mt-2 mb-3 text-[10px]">
-                      <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-bold">사용자 추가 · 자동 추정</span>
-                      {confirmDel === c.id
-                        ? <span className="flex items-center gap-1"><button data-testid={`remove-yes-${c.id}`} onClick={() => removeCustom(c.id)} className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold">삭제 확인</button><button onClick={() => setConfirmDel(null)} className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-600">취소</button></span>
-                        : <button data-testid={`remove-${c.id}`} onClick={() => setConfirmDel(c.id)} className="px-2 py-0.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold">삭제</button>}
-                    </div>
-                  )}
-                  <div className="bg-slate-50 p-3.5 rounded-xl mb-3 border border-slate-100">
-                    <div className="flex justify-between items-end">
-                      <div>
-                        <span className="text-[11px] font-semibold text-slate-500 block">연환산 수익률(IRR)</span>
-                        <span className={`text-3xl font-black tracking-tight ${!c.isValid ? "text-slate-400" : c.annualReturn >= 0 ? "text-emerald-600" : "text-rose-600"}`} data-testid={`annual-${c.id}`}>{fmtPct(c.annualReturn)}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[11px] font-semibold text-slate-500 block">위험조정</span>
-                        <span className={`text-base font-black ${c.riskAdj >= 0 ? "text-emerald-700" : "text-rose-600"}`} data-testid={`risk-${c.id}`}>{fmtPp(c.riskAdj)}</span>
-                      </div>
-                    </div>
-                    <div className="mt-1.5 flex justify-between text-[11px] text-slate-600">
-                      <span>단계 요구수익률 {fmtPct(c.req, 1)}</span>
-                      <span className={c.profit >= 0 ? "text-emerald-600 font-bold" : "text-rose-600 font-bold"}>차익 {fmtSigned(c.profit)}</span>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5 text-xs mb-3">
-                    <div className="flex justify-between"><span className="text-slate-500">총투자 → 입주시 가치</span><span className="font-semibold">{fmtMoney(c.totalCost)} → {fmtMoney(c.VT)}</span></div>
-                    {c.selfBasis && levyMode !== "off" && <div className="flex justify-between"><span className="text-slate-500">재초환 {levyMode === "auto" ? "추정" : "입력"}</span><span className="font-semibold text-rose-600" data-testid={`levy-card-${c.id}`}>{fmtMoney(c.levy)}</span></div>}
-                    <div className="flex justify-between"><span className="text-slate-500">실투자금(전세 끼고)</span><span className="font-semibold" data-testid={`gap-${c.id}`}>{c.gap === null ? "전세 미입력" : fmtMoney(c.gap)}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">적용 가정</span><span className="font-semibold text-[#1F3864]">{fmtVal(c.V0)} · {c.years.toFixed(1)}년 · 연 {(c.a.growth * 100).toFixed(1)}%</span></div>
-                    <div className="flex justify-between gap-2"><span className="text-slate-500 whitespace-nowrap">다음 단계 기대</span><span className="font-semibold text-right">{c.next ? `${c.next.stage}(${fmtYM(c.next.t)}) 연 ${fmtPct(c.nextReturn, 1)}` : "-"}</span></div>
-                  </div>
-                  <div className="rounded-lg bg-slate-50 border border-slate-100 p-2.5 text-[11px] leading-relaxed space-y-1">
-                    <div><span className="font-bold text-slate-600">현재 실거래</span> {top.label} 중위 {top.median.toFixed(1)}억 ({top.count}건, 최근 {fmtDate(top.last)}) <SrcBadge src={top.src} date={c.snapDate} /></div>
-                    <div><span className="font-bold text-slate-600">신축시세 근거</span> {c.compShort}</div>
-                    <button onClick={() => goDetail(c.id)} data-testid={`evidence-link-${c.id}`} className="font-semibold text-[#1F3864] hover:underline">근거 데이터 보기 ↓</button>
-                  </div>
-                  <div className="pt-3 mt-auto">
-                    <div className="flex justify-between text-[11px] mb-1 font-medium text-slate-500 mt-3"><span>사업단계: {STAGES[c.stageIdx]}</span><span>{c.stageIdx + 1}/{STAGES.length}</span></div>
-                    <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden"><div className="bg-[#1F3864] h-full rounded-full transition-all" style={{ width: `${((c.stageIdx + 1) / STAGES.length) * 100}%` }} /></div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
+        </>}
+        {tab === "table" && <section data-testid="sec-table" className="space-y-6">
           {/* 비교표 */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-            <h3 className="font-black text-slate-900 text-lg mb-1">단지 비교표</h3>
+          <div className="bg-white rounded-[28px] p-6 sm:p-8">
+            <h3 className="font-bold text-slate-900 text-lg mb-1">단지 비교표</h3>
             <p className="text-xs text-slate-500 mb-4">전용 84㎡ 1채 배정 기준, 금액 억원. 순위 순으로 정렬</p>
             <div className="overflow-x-auto">
               <table className="w-full text-xs min-w-[720px]" data-testid="compare-table">
@@ -602,7 +684,7 @@ export default function App() {
                     ["위험조정 초과수익", (c) => fmtPp(c.riskAdj), true],
                     ["다음 단계까지 기대 연환산", (c) => (c.nextReturn !== null ? fmtPct(c.nextReturn, 1) : "-")],
                   ].map(([label, fn, strong]) => (
-                    <tr key={label} className={strong ? "bg-indigo-50/40 font-bold text-[#1F3864]" : ""}>
+                    <tr key={label} className={strong ? "bg-indigo-50/40 font-bold text-[#0071e3]" : ""}>
                       <td className="p-2.5 text-slate-600 whitespace-nowrap">{label}</td>
                       {ranked.map((c) => <td key={c.id} className="p-2.5 text-right whitespace-nowrap">{fn(c)}</td>)}
                     </tr>
@@ -612,10 +694,10 @@ export default function App() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div className="bg-white rounded-[28px] p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-3">
               <div>
-                <h3 className="font-black text-slate-900 text-lg">시각화 비교</h3>
+                <h3 className="font-bold text-slate-900 text-lg">시각화 비교</h3>
                 <p className="text-xs text-slate-500">연환산 수익률이 사업단계 요구수익률을 넘는지 확인하세요.</p>
               </div>
               <Toggle testid="chart" value={chartMode} onChange={setChartMode} options={[["annual", "연환산 vs 요구수익률"], ["costValue", "총투자금 vs 입주시가치"]]} />
@@ -624,40 +706,44 @@ export default function App() {
               <ResponsiveContainer width="100%" height="100%">
                 {chartMode === "annual" ? (
                   <BarChart data={ranked.map((c) => ({ name: c.name, 연환산: +(c.annualReturn * 100).toFixed(2), 요구수익률: +(c.req * 100).toFixed(2) }))} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                    <XAxis dataKey="name" stroke="#64748B" fontSize={12} tickLine={false} />
-                    <YAxis stroke="#64748B" fontSize={12} tickFormatter={(v) => `${v}%`} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8ed" />
+                    <XAxis dataKey="name" stroke="#86868b" fontSize={12} tickLine={false} />
+                    <YAxis stroke="#86868b" fontSize={12} tickFormatter={(v) => `${v}%`} tickLine={false} />
                     <Tooltip formatter={(v, n) => [`${Number(v).toFixed(2)}%`, n]} />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <ReferenceLine y={0} stroke="#94A3B8" />
-                    <Bar dataKey="연환산" fill="#1F3864" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="요구수익률" fill="#CBD5E1" radius={[6, 6, 0, 0]} />
+                    <ReferenceLine y={0} stroke="#d2d2d7" />
+                    <Bar dataKey="연환산" fill="#0071e3" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="요구수익률" fill="#d2d2d7" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 ) : (
                   <BarChart data={ranked.map((c) => ({ name: c.name, 총투자금: +c.totalCost.toFixed(1), 입주시가치: +c.VT.toFixed(1) }))} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                    <XAxis dataKey="name" stroke="#64748B" fontSize={12} tickLine={false} />
-                    <YAxis stroke="#64748B" fontSize={12} tickFormatter={(v) => `${v}억`} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8ed" />
+                    <XAxis dataKey="name" stroke="#86868b" fontSize={12} tickLine={false} />
+                    <YAxis stroke="#86868b" fontSize={12} tickFormatter={(v) => `${v}억`} tickLine={false} />
                     <Tooltip formatter={(v, n) => [`${Number(v).toFixed(1)}억원`, n]} />
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
-                    <Bar dataKey="총투자금" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="입주시가치" fill="#1F3864" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="총투자금" fill="#d2d2d7" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="입주시가치" fill="#0071e3" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 )}
               </ResponsiveContainer>
             </div>
           </div>
-        </section>
-
+        </section>}
+        {tab === "flow" && <>
         {/* ===================== 03-1 시세 흐름 비교 ===================== */}
         <PriceFlow list={shownRes} colorOf={colorOf} fmtYM={fmtYM}
           basisNote={basis === "private" ? "민간 분석값 기준이라 재초환은 경로에 별도 반영되지 않음(자체 산정으로 전환 권장)" : levyMode === "off" ? "재초환 미반영" : `재초환 ${levyMode === "auto" ? "자동 추정" : "직접 입력"} 반영`} />
 
+        </>}
+        {tab === "map" && <>
         {/* ===================== 03-2 단지 위치 지도 (카카오맵) ===================== */}
         <KakaoMap list={shownRes} colorOf={colorOf} goDetail={goDetail} stages={STAGES} />
 
+        </>}
+        {tab === "stage" && <>
         {/* ===================== 03 사업단계·시간가치 ===================== */}
-        <section id="stage" data-testid="sec-stage" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 scroll-mt-20">
+        <section id="stage" data-testid="sec-stage" className="bg-white rounded-[28px] p-6 sm:p-10 scroll-mt-16">
           <SectionHead no="03" title="사업단계·시간가치 분석"
             desc="재건축 가격은 단계를 통과할 때마다 위험이 줄어 계단식으로 오릅니다. 단계가 이를수록 요구수익률이 높습니다."
             right={<div className="flex items-center gap-2"><span className="text-xs font-bold text-slate-700">경로 단지:</span><ComplexSelect list={SHOWN} testid="path-select" value={p.id} onChange={setPathId} /></div>} />
@@ -674,7 +760,7 @@ export default function App() {
                   <tr key={c.id}>
                     <td className="p-2 text-left font-bold whitespace-nowrap">{c.name}</td>
                     {c.path.map((s) => (
-                      <td key={s.k} className={`p-2 ${s.k === c.stageIdx ? "bg-[#1F3864] text-white font-black rounded" : s.passed ? "text-emerald-700" : "text-slate-600"}`}>
+                      <td key={s.k} className={`p-2 ${s.k === c.stageIdx ? "bg-[#0071e3] text-white font-bold rounded" : s.passed ? "text-emerald-700" : "text-slate-600"}`}>
                         {s.k === c.stageIdx ? "현재" : s.passed ? "✓" : fmtYM(s.t)}
                       </td>
                     ))}
@@ -688,14 +774,14 @@ export default function App() {
 
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
             <div className="lg:col-span-3">
-              <h4 className="text-sm font-black text-slate-800 mb-1">{p.name} — 단계별 기대가격 경로 (대표 평형 {p.rep.label})</h4>
+              <h4 className="text-sm font-bold text-slate-800 mb-1">{p.name} — 단계별 기대가격 경로 (대표 평형 {p.rep.label})</h4>
               <p className="text-[11px] text-slate-500 mb-3">현재 매수가 {fmtVal(p.buy)}에서 출발, 입주 시 순유입(신축가치 − 분담금{p.levy ? " − 재초환" : ""}) {fmtMoney(p.net)}까지</p>
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={pathData} margin={{ top: 20, right: 30, left: 10, bottom: 30 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="label" stroke="#64748B" fontSize={10} interval={0} angle={-20} textAnchor="end" />
-                    <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v}억`} domain={["auto", "auto"]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e8e8ed" />
+                    <XAxis dataKey="label" stroke="#86868b" fontSize={10} interval={0} angle={-20} textAnchor="end" />
+                    <YAxis stroke="#86868b" fontSize={11} tickFormatter={(v) => `${v}억`} domain={["auto", "auto"]} />
                     <Tooltip formatter={(v) => [`${Number(v).toFixed(2)}억`, "기대가격"]} />
                     <Line type="stepAfter" dataKey="priceR" stroke={colorOf(p.id)} strokeWidth={3} dot={{ r: 4 }} />
                   </LineChart>
@@ -711,7 +797,7 @@ export default function App() {
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {pathData.map((s) => (
-                      <tr key={s.k} className={s.k === p.stageIdx ? "font-bold text-[#1F3864]" : ""}>
+                      <tr key={s.k} className={s.k === p.stageIdx ? "font-bold text-[#0071e3]" : ""}>
                         <td className="p-2">{s.label}</td><td className="p-2 text-right">{s.k === p.stageIdx ? "현재" : fmtYM(s.t)}</td>
                         <td className="p-2 text-right">{fmtPct(s.rk, 2)}</td><td className="p-2 text-right">{fmtVal(s.price)}</td><td className="p-2 text-right">{s.idx.toFixed(1)}</td>
                       </tr>
@@ -728,14 +814,16 @@ export default function App() {
           </div>
         </section>
 
+        </>}
+        {tab === "sens" && <>
         {/* ===================== 04 민감도 ===================== */}
-        <section id="sens" data-testid="sec-sens" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 scroll-mt-20">
+        <section id="sens" data-testid="sec-sens" className="bg-white rounded-[28px] p-6 sm:p-10 scroll-mt-16">
           <SectionHead no="04" title="민감도 분석" desc="어떤 가정이 흔들릴 때 수익률이 크게 바뀌는지 점검합니다."
             right={<Toggle testid="sens" value={sensTab} onChange={setSensTab} options={[["tornado", "토네이도"], ["heat", "히트맵"], ["line", "상승률별 추이"]]} />} />
           <div className="pt-6">
             {sensTab !== "line" && (
               <div className="flex items-center gap-2 mb-4"><span className="text-xs font-bold text-slate-700">단지 선택:</span><ComplexSelect list={SHOWN} testid="sens-select" value={pick(sensId).id} onChange={setSensId} />
-                <span className="text-xs text-slate-500">현재 연환산 <b className="text-[#1F3864]">{fmtPct(pick(sensId).annualReturn)}</b></span></div>
+                <span className="text-xs text-slate-500">현재 연환산 <b className="text-[#0071e3]">{fmtPct(pick(sensId).annualReturn)}</b></span></div>
             )}
             {sensTab === "tornado" && (
               <div>
@@ -743,13 +831,13 @@ export default function App() {
                 <div className="h-72 w-full" data-testid="tornado">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={tornado} layout="vertical" stackOffset="sign" margin={{ top: 10, right: 30, left: 30, bottom: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#E2E8F0" />
-                      <XAxis type="number" stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v}%p`} />
-                      <YAxis type="category" dataKey="name" stroke="#64748B" fontSize={11} width={110} />
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e8e8ed" />
+                      <XAxis type="number" stroke="#86868b" fontSize={11} tickFormatter={(v) => `${v}%p`} />
+                      <YAxis type="category" dataKey="name" stroke="#86868b" fontSize={11} width={110} />
                       <Tooltip formatter={(v, n) => [`${v > 0 ? "+" : ""}${Number(v).toFixed(2)}%p`, n === "lo" ? "불리한 쪽" : "유리한 쪽"]} />
-                      <ReferenceLine x={0} stroke="#475569" />
-                      <Bar dataKey="lo" stackId="t" name="lo">{tornado.map((r, i) => <Cell key={i} fill={r.lo < 0 ? "#F43F5E" : "#10B981"} />)}</Bar>
-                      <Bar dataKey="hi" stackId="t" name="hi">{tornado.map((r, i) => <Cell key={i} fill={r.hi < 0 ? "#F43F5E" : "#10B981"} />)}</Bar>
+                      <ReferenceLine x={0} stroke="#6e6e73" />
+                      <Bar dataKey="lo" stackId="t" name="lo">{tornado.map((r, i) => <Cell key={i} fill={r.lo < 0 ? "#FF3B30" : "#34C759"} />)}</Bar>
+                      <Bar dataKey="hi" stackId="t" name="hi">{tornado.map((r, i) => <Cell key={i} fill={r.hi < 0 ? "#FF3B30" : "#34C759"} />)}</Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -765,17 +853,17 @@ export default function App() {
                     <table className="w-full text-center border-collapse" data-testid="heatmap">
                       <thead><tr>
                         <th className="p-2 text-[11px] font-bold text-slate-400 border border-slate-200 bg-slate-50">시세 \ 기간</th>
-                        {heatYears.map((y) => <th key={y} className={`p-2 text-[11px] font-bold border border-slate-200 ${near(y, ha.yearAdj) ? "bg-[#1F3864] text-white" : "bg-slate-50 text-slate-700"}`}>{y > 0 ? `+${y}년` : `${y}년`}</th>)}
+                        {heatYears.map((y) => <th key={y} className={`p-2 text-[11px] font-bold border border-slate-200 ${near(y, ha.yearAdj) ? "bg-[#0071e3] text-white" : "bg-slate-50 text-slate-700"}`}>{y > 0 ? `+${y}년` : `${y}년`}</th>)}
                       </tr></thead>
                       <tbody>
                         {heatValues.map((v) => {
                           const sel = near(v, ha.valueAdj, 0.001);
                           return (
                             <tr key={v}>
-                              <td className={`p-2 text-[11px] font-bold border border-slate-200 ${sel ? "bg-[#1F3864] text-white" : "bg-slate-50 text-slate-700"}`}>{fmtSignPct(v)}</td>
+                              <td className={`p-2 text-[11px] font-bold border border-slate-200 ${sel ? "bg-[#0071e3] text-white" : "bg-slate-50 text-slate-700"}`}>{fmtSignPct(v)}</td>
                               {heatYears.map((y) => {
                                 const r = evaluate(hc, { ...ha, valueAdj: v, yearAdj: y }, opt); const an = r.isValid ? r.annualReturn : null;
-                                return <td key={y} className={`p-2 text-xs border border-slate-200 font-medium ${heatColor(an)} ${sel && near(y, ha.yearAdj) ? "ring-2 ring-slate-900 font-black" : ""}`}>{an !== null ? `${(an * 100).toFixed(1)}%` : "-"}</td>;
+                                return <td key={y} className={`p-2 text-xs border border-slate-200 font-medium ${heatColor(an)} ${sel && near(y, ha.yearAdj) ? "ring-2 ring-slate-900 font-bold" : ""}`}>{an !== null ? `${(an * 100).toFixed(1)}%` : "-"}</td>;
                               })}
                             </tr>
                           );
@@ -799,12 +887,12 @@ export default function App() {
                 <div className="h-80 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={growthData} margin={{ top: 20, right: 30, left: 10, bottom: 5 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis dataKey="growthRate" stroke="#64748B" fontSize={11} />
-                      <YAxis stroke="#64748B" fontSize={11} tickFormatter={(v) => `${v}%`} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e8e8ed" />
+                      <XAxis dataKey="growthRate" stroke="#86868b" fontSize={11} />
+                      <YAxis stroke="#86868b" fontSize={11} tickFormatter={(v) => `${v}%`} />
                       <Tooltip formatter={(v, n) => [`${v}%`, n]} />
                       <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      {uG !== null && <ReferenceLine x={`${(Math.round(uG * 200) / 2).toFixed(1)}%`} stroke="#EF4444" strokeDasharray="4 4" label={{ value: '현재 가정', position: 'top', fill: '#EF4444', fontSize: 11 }} />}
+                      {uG !== null && <ReferenceLine x={`${(Math.round(uG * 200) / 2).toFixed(1)}%`} stroke="#FF3B30" strokeDasharray="4 4" label={{ value: '현재 가정', position: 'top', fill: '#FF3B30', fontSize: 11 }} />}
                       {SHOWN.map((c) => <Line key={c.id} type="monotone" dataKey={c.name} stroke={colorOf(c.id)} strokeWidth={c.id === "jamsil5" ? 3 : 2} dot={false} />)}
                     </LineChart>
                   </ResponsiveContainer>
@@ -814,20 +902,22 @@ export default function App() {
           </div>
         </section>
 
+        </>}
+        {tab === "evidence" && <>
         {/* ===================== 05 근거 데이터 ===================== */}
-        <section id="evidence" data-testid="sec-evidence" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 scroll-mt-20">
+        <section id="evidence" data-testid="sec-evidence" className="bg-white rounded-[28px] p-6 sm:p-10 scroll-mt-16">
           <SectionHead no="05" title="근거 데이터 및 계산 과정" desc="신축 시세를 어느 단지에서, 언제 거래된 얼마의 실거래로 추정했는지 확인하세요."
             right={<div className="flex items-center gap-2"><span className="text-xs font-bold text-slate-700">단지 전환:</span><ComplexSelect list={SHOWN} testid="detail-select" value={d.id} onChange={setDetailId} /></div>} />
 
           <div className="mt-6">
-            <h4 className="text-sm font-black text-slate-800 mb-3">① 기준값 구성</h4>
+            <h4 className="text-sm font-bold text-slate-800 mb-3">① 기준값 구성</h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-slate-200 p-4">
                 <div className="text-xs font-bold text-slate-500 mb-2">신축 시세 (전용84 ≈ {PYEONG_84}평)</div>
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between"><span>실거래 기반 추정 (보수)</span><b>{fmtVal(d.valueLow)}</b></div>
                   <div className="flex justify-between"><span>민간 분석 현재가치 (호가·임장)</span><b>{fmtMoney(d.valueHigh)}</b></div>
-                  <div className="flex justify-between pt-1 border-t border-slate-100 text-[#1F3864]"><span className="font-bold">기준값 = 두 값의 중간</span><b>{fmtVal(d.baseValue)}</b></div>
+                  <div className="flex justify-between pt-1 border-t border-slate-100 text-[#0071e3]"><span className="font-bold">기준값 = 두 값의 중간</span><b>{fmtVal(d.baseValue)}</b></div>
                   <div className="text-[11px] text-slate-500">평당 {(d.baseValue / PYEONG_84).toFixed(2)}억</div>
                 </div>
               </div>
@@ -836,7 +926,7 @@ export default function App() {
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between"><span>자체 가정 (고시·보도 일정)</span><b>{d.yearsLow}년</b></div>
                   <div className="flex justify-between"><span>민간 분석 소요시간</span><b>{d.yearsHigh}년</b></div>
-                  <div className="flex justify-between pt-1 border-t border-slate-100 text-[#1F3864]"><span className="font-bold">기준값 = 두 값의 중간</span><b>{d.baseYears}년</b></div>
+                  <div className="flex justify-between pt-1 border-t border-slate-100 text-[#0071e3]"><span className="font-bold">기준값 = 두 값의 중간</span><b>{d.baseYears}년</b></div>
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 p-4">
@@ -846,7 +936,7 @@ export default function App() {
                   <div className="flex justify-between"><span>분담금(− 환급)</span><b>{fmtSigned(d.share)}</b></div>
                   <div className="flex justify-between"><span>취득·보유비용</span><b>{fmtMoney(d.acqCost + d.holdTotal)}</b></div>
                   <div className="flex justify-between"><span>재초환 ({levyMode === "auto" ? "자동 추정" : levyMode === "manual" ? "직접 입력" : "미반영"})</span><b data-testid="detail-levy">{fmtMoney(d.levy || 0)}</b></div>
-                  <div className="flex justify-between pt-1 border-t border-slate-100 text-[#1F3864]"><span className="font-bold">자체 산정 총투자금</span><b>{fmtMoney(d.buy + d.acqCost + d.share + d.holdTotal + (d.levy || 0))}</b></div>
+                  <div className="flex justify-between pt-1 border-t border-slate-100 text-[#0071e3]"><span className="font-bold">자체 산정 총투자금</span><b>{fmtMoney(d.buy + d.acqCost + d.share + d.holdTotal + (d.levy || 0))}</b></div>
                   <div className="flex justify-between text-slate-500"><span>참고: 민간 분석 총투자금</span><span>{d.privTotal == null ? "없음" : fmtMoney(d.privTotal)}</span></div>
                 </div>
               </div>
@@ -858,7 +948,7 @@ export default function App() {
           </div>
 
           <div className="mt-8">
-            <h4 className="text-sm font-black text-slate-800 mb-1">② 신축 시세 근거 — 비교 신축단지 실거래</h4>
+            <h4 className="text-sm font-bold text-slate-800 mb-1">② 신축 시세 근거 — 비교 신축단지 실거래</h4>
             <p className="text-[11px] text-slate-500 mb-3">거래기간 {periodText} · {TRADE_SOURCE} · 금액은 거래 중위값(억원)<br />산식: 비교단지 공급평당 중위가 × (1 + 보정률) → 가중평균 → × {PYEONG_84}평</p>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-xs min-w-[920px]" data-testid="comp-table">
@@ -880,7 +970,7 @@ export default function App() {
                       <td className="p-2.5 text-right font-semibold">{r.value.toFixed(1)}억</td><td className="p-2.5 text-[11px] leading-snug">{r.note}</td>
                     </tr>
                   ))}
-                  <tr className="bg-indigo-50/60 font-bold text-[#1F3864]">
+                  <tr className="bg-indigo-50/60 font-bold text-[#0071e3]">
                     <td className="p-2.5" colSpan={8}>실거래 기반 추정 (가중평균)</td><td className="p-2.5 text-right">{d.compResultPpp.toLocaleString()}</td>
                     <td className="p-2.5" colSpan={2}></td><td className="p-2.5 text-right">{fmtVal(d.valueLow)}</td><td className="p-2.5 text-[11px] font-medium">→ 기준값의 하한(보수)</td>
                   </tr>
@@ -894,7 +984,7 @@ export default function App() {
           </div>
 
           <div className="mt-8">
-            <h4 className="text-sm font-black text-slate-800 mb-1">③ {d.name} 현재 실거래 (구축)</h4>
+            <h4 className="text-sm font-bold text-slate-800 mb-1">③ {d.name} 현재 실거래 (구축)</h4>
             <p className="text-[11px] text-slate-500 mb-3">매매 거래기간 {periodText} · 전세 중위는 2025.9~2026.8 수집값 · 억원</p>
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full text-xs min-w-[640px]" data-testid="own-table">
@@ -905,7 +995,7 @@ export default function App() {
                 <tbody className="divide-y divide-slate-100">
                   {d.ownTrades.map((t) => (
                     <tr key={t.key} className={t.key === d.rep.key ? "bg-indigo-50/40" : ""}>
-                      <td className="p-2.5 font-bold">{t.label}{t.key === d.rep.key && <span className="ml-1 text-[10px] text-[#1F3864]">(대표 매물)</span>}</td>
+                      <td className="p-2.5 font-bold">{t.label}{t.key === d.rep.key && <span className="ml-1 text-[10px] text-[#0071e3]">(대표 매물)</span>}</td>
                       <td className="p-2.5 text-right">{t.count}</td><td className="p-2.5 text-right font-semibold">{fmtVal(t.median)}</td>
                       <td className="p-2.5 text-right">{fmtVal(t.max)}</td><td className="p-2.5">{t.last.replaceAll("-", ".")}</td>
                       <td className="p-2.5"><SrcBadge src={t.src} date={d.snapDate} /></td><td className="p-2.5 text-right">{t.jeonse == null ? "-" : `${t.jeonse.toFixed(2)}억`}</td>
@@ -919,14 +1009,14 @@ export default function App() {
 
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <div className="space-y-3">
-              <h4 className="text-sm font-black text-slate-800 mb-2">④ 계산 과정 (현재 가정)</h4>
+              <h4 className="text-sm font-bold text-slate-800 mb-2">④ 계산 과정 (현재 가정)</h4>
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                 <div><span className="text-xs text-slate-500 font-medium block">신축 84㎡ 현재 시세 × 시세조정({fmtSignPct(d.a.valueAdj)})</span></div>
                 <span className="text-base font-bold">{fmtVal(d.V0)}</span>
               </div>
               <div className="p-3.5 bg-indigo-50/50 rounded-xl border border-indigo-100 flex items-center justify-between">
                 <div><span className="text-xs text-indigo-900 font-bold block">× (1 + {(d.a.growth * 100).toFixed(1)}%)^{d.years.toFixed(1)}년 = 입주시 가치</span></div>
-                <span className="text-lg font-black text-[#1F3864]">{fmtMoney(d.VT)}</span>
+                <span className="text-lg font-bold text-[#1d1d1f]">{fmtMoney(d.VT)}</span>
               </div>
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                 <div><span className="text-xs text-slate-500 font-medium block">− 총투자금 ({basis === "self" ? "자체 산정" : "민간 분석"})</span></div>
@@ -934,7 +1024,7 @@ export default function App() {
               </div>
               <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between">
                 <div><span className="text-xs text-emerald-800 font-bold block">= 차익 {fmtSigned(d.profit)}</span><span className="text-xs text-emerald-700">총수익률 {fmtPct(d.totalReturn)}</span></div>
-                <div className="text-right"><span className="text-xl font-black text-emerald-700" data-testid="detail-annual">연환산 {fmtPct(d.annualReturn)}</span>
+                <div className="text-right"><span className="text-xl font-bold text-emerald-700" data-testid="detail-annual">연환산 {fmtPct(d.annualReturn)}</span>
                   <span className="block text-xs font-bold text-emerald-800 mt-0.5">위험조정 {fmtPp(d.riskAdj)}</span></div>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -944,11 +1034,11 @@ export default function App() {
               </p>
             </div>
             <div className="space-y-4">
-              <h4 className="text-sm font-black text-slate-800 mb-2">⑤ 사업 및 단지 정보</h4>
+              <h4 className="text-sm font-bold text-slate-800 mb-2">⑤ 사업 및 단지 정보</h4>
               <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
                 <table className="w-full text-xs text-left"><tbody className="divide-y divide-slate-200">
                   <tr><th className="py-3 px-4 bg-slate-50 font-bold text-slate-600 w-1/3">위치</th><td className="py-3 px-4">{d.location}</td></tr>
-                  <tr><th className="py-3 px-4 bg-slate-50 font-bold text-slate-600">진행 단계</th><td className="py-3 px-4"><span className="font-bold text-[#1F3864] mr-2">{STAGES[d.stageIdx]}</span>({d.stageNote}) <GradeBadge g={d.grade} /></td></tr>
+                  <tr><th className="py-3 px-4 bg-slate-50 font-bold text-slate-600">진행 단계</th><td className="py-3 px-4"><span className="font-bold text-[#0071e3] mr-2">{STAGES[d.stageIdx]}</span>({d.stageNote}) <GradeBadge g={d.grade} /></td></tr>
                   <tr><th className="py-3 px-4 bg-slate-50 font-bold text-slate-600">세대수</th><td className="py-3 px-4">{d.householdsBefore ? `${d.householdsBefore.toLocaleString()} → ${d.householdsAfter.toLocaleString()}세대` : "미입력(사용자 추가 단지)"}</td></tr>
                   <tr><th className="py-3 px-4 bg-slate-50 font-bold text-slate-600">시공사</th><td className="py-3 px-4" data-testid="builder">{d.builder}{d.builderSrc && <div className="text-[11px] text-slate-400 mt-0.5">{d.builderSrc}</div>}</td></tr>
                   <tr><th className="py-3 px-4 bg-slate-50 font-bold text-slate-600">비례율</th><td className="py-3 px-4">{d.ratio ? `${(d.ratio * 100).toFixed(2)}%` : "미공개"} <span className="text-[11px] text-slate-400">({d.ratioSource})</span></td></tr>
@@ -964,7 +1054,7 @@ export default function App() {
             const fmtD = (v) => (v ? v.replace(/-/g, ".") : "—");
             return (
               <div data-testid="sec-official" className="mt-8">
-                <h4 className="text-sm font-black text-slate-800 mb-1">⑤-1 정비사업 공식 현황 — {d.name}</h4>
+                <h4 className="text-sm font-bold text-slate-800 mb-1">⑤-1 정비사업 공식 현황 — {d.name}</h4>
                 <p className="text-[11px] text-slate-500 mb-3">출처: 서울특별시 도시정비사업 통계(서울 열린데이터광장 OA-22856, 분기 갱신) · {projText}</p>
                 {!P ? (
                   <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg p-3" data-testid="official-none">
@@ -975,7 +1065,7 @@ export default function App() {
                     <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
                       <table className="w-full text-xs text-left" data-testid="official-table"><tbody className="divide-y divide-slate-200">
                         <tr><th className="py-2.5 px-4 bg-slate-50 font-bold text-slate-600 w-1/3">구역명</th><td className="py-2.5 px-4">{P.n} <span className="text-[11px] text-slate-400">({P.gu} {P.j} · {P.t} · {P.pp})</span></td></tr>
-                        <tr><th className="py-2.5 px-4 bg-slate-50 font-bold text-slate-600">공식 추진단계</th><td className="py-2.5 px-4"><b className="text-[#1F3864]" data-testid="official-stage">{P.s}</b>{pIdx != null && <span className="text-slate-500"> → 앱 단계 '{STAGES[pIdx]}'</span>}</td></tr>
+                        <tr><th className="py-2.5 px-4 bg-slate-50 font-bold text-slate-600">공식 추진단계</th><td className="py-2.5 px-4"><b className="text-[#0071e3]" data-testid="official-stage">{P.s}</b>{pIdx != null && <span className="text-slate-500"> → 앱 단계 '{STAGES[pIdx]}'</span>}</td></tr>
                         <tr><th className="py-2.5 px-4 bg-slate-50 font-bold text-slate-600">기존 → 건립 세대</th><td className="py-2.5 px-4">{P.h0 ? P.h0.toLocaleString() : "—"} → {P.h1 ? P.h1.toLocaleString() : "—"}세대{P.h1s ? ` (분양 ${P.h1s.toLocaleString()} · 임대 ${(P.h1r || 0).toLocaleString()})` : ""}</td></tr>
                         {d.unionDate || P.d_union ? <tr><th className="py-2.5 px-4 bg-slate-50 font-bold text-slate-600">재초환 개시시점</th><td className="py-2.5 px-4">조합설립인가일 {fmtD(P.d_union || d.unionDate)} (입주 10년 초과 시 입주일로부터 10년 전) — ⑥ 산정에 반영</td></tr> : null}
                       </tbody></table>
@@ -1003,7 +1093,7 @@ export default function App() {
           })()}
           {/* 재초환 개략 산정 (근거 섹션 하위) */}
           <div data-testid="sec-levy" className="mt-8">
-          <h4 className="text-sm font-black text-slate-800 mb-1">⑥ 재건축부담금(재초환) 개략 산정 — {d.name}</h4>
+          <h4 className="text-sm font-bold text-slate-800 mb-1">⑥ 재건축부담금(재초환) 개략 산정 — {d.name}</h4>
           <p className="text-[11px] text-slate-500 mb-3">재건축초과이익 환수에 관한 법률(2024.3.27 시행 개정) 구조를 대표 평형 조합원 1인 기준으로 단순화 · 단위 억원 · 현재 가정 적용</p>
           {(() => { const L = d.levyCalc; return (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1013,7 +1103,7 @@ export default function App() {
                   <tr><td className="p-2.5">− 개발비용 1인당 ≈ 분담금 (환급이면 +)</td><td className="p-2.5 text-right">{fmtSigned(-d.share)}</td></tr>
                   <tr><td className="p-2.5">− 개시시점 주택가액 ({L.tStart < 0 ? `${(-L.tStart).toFixed(1)}년 전` : `${L.tStart.toFixed(1)}년 후`}, {fmtYM(L.tStart)} · 현재 시세 {fmtVal(d.buy)} × 현실화율 환산)</td><td className="p-2.5 text-right">−{fmtMoney(L.startVal)}</td></tr>
                   <tr><td className="p-2.5">− 정상주택가격상승분 (연 {fmtPct(L.n, 1)} × {L.period.toFixed(1)}년)</td><td className="p-2.5 text-right">−{fmtMoney(L.normal)}</td></tr>
-                  <tr className="bg-indigo-50/50 font-bold text-[#1F3864]"><td className="p-2.5">= 1인당 초과이익</td><td className="p-2.5 text-right">{fmtMoney(L.excess)}</td></tr>
+                  <tr className="bg-indigo-50/50 font-bold text-[#0071e3]"><td className="p-2.5">= 1인당 초과이익</td><td className="p-2.5 text-right">{fmtMoney(L.excess)}</td></tr>
                   <tr><td className="p-2.5">부담금 (8천만원 면제, 5천만원 구간별 10~50%)</td><td className="p-2.5 text-right">{fmtMoney(L.gross)}</td></tr>
                   <tr><td className="p-2.5">× (1 − 장기보유 감면 {fmtPct(L.relief, 0)}) {levyP.oneHouse ? "" : "— 감면 미적용"}</td><td className="p-2.5 text-right font-bold text-rose-600" data-testid="levy-result">{fmtMoney(L.levy)}</td></tr>
                 </tbody></table>
@@ -1038,19 +1128,20 @@ export default function App() {
           </div>
         </section>
 
+        </>}
+        {tab === "guide" && <>
         {/* ===================== 06 이용 방법 ===================== */}
-        <section id="guide" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-          <span className="text-xs font-black tracking-widest text-[#1F3864] uppercase">SECTION 06</span>
-          <h2 className="text-2xl font-black text-slate-900 mt-0.5 mb-6">이용 방법</h2>
+        <section id="guide" className="bg-white rounded-[28px] p-6 sm:p-10">
+          <h2 className="text-[28px] sm:text-[34px] leading-tight font-bold text-slate-900 mt-0.5 mb-6">이용 방법</h2>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
             {[
               ["가정 조정", "‘전체 일괄’ 또는 ‘단지별 개별’로 신축 시세·기간·상승률을 바꿉니다. 총투자금 기준(자체/민간)도 전환할 수 있습니다."],
               ["순위 확인", "연환산 수익률(IRR) 또는 사업단계 위험을 뺀 위험조정 초과수익 기준으로 순위를 봅니다."],
               ["단계·민감도", "단계별 기대가격 경로와 토네이도·히트맵으로 결과를 좌우하는 변수를 확인합니다."],
-              ["근거 확인", "비교 신축단지 실거래(건수·최근 거래일)와 분담금 출처를 SECTION 05에서 확인합니다."],
+              ["근거 확인", "비교 신축단지 실거래(건수·최근 거래일)와 분담금 출처를 근거 데이터 탭에서 확인합니다."],
             ].map(([t, desc], i) => (
               <div key={t} className="p-5 rounded-xl border border-slate-100 bg-slate-50/60">
-                <span className="w-7 h-7 rounded-full bg-[#1F3864] text-white flex items-center justify-center font-black text-xs mb-3">{i + 1}</span>
+                <span className="w-7 h-7 rounded-full bg-[#0071e3] text-white flex items-center justify-center font-bold text-xs mb-3">{i + 1}</span>
                 <h3 className="font-bold text-slate-800 text-sm mb-1.5">{t}</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">{desc}</p>
               </div>
@@ -1058,7 +1149,8 @@ export default function App() {
           </div>
         </section>
 
-        <footer className="pt-8 border-t border-slate-200 text-xs text-slate-400 space-y-1.5 leading-relaxed">
+        </>}
+        <footer className="pt-8 border-t border-slate-300 text-[12px] text-slate-500 space-y-1.5 leading-relaxed">
           <p className="font-semibold text-slate-500">※ 고지 및 데이터 출처</p>
           <p>• 본 분석은 학술 과제용 추정치이며 투자 권유가 아닙니다.</p>
           <p>• 신축 시세·사업기간·상승률·단계 프리미엄·취득·보유비용은 가정값이며, 조정한 값에 따라 결과가 달라집니다. 양도세·대출이자는 미반영.</p>
