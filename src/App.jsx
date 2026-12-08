@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis,
   Tooltip, Legend, ReferenceLine, Cell, CartesianGrid
@@ -68,6 +68,34 @@ function ToolIcon({ k }) {
     guide: <><circle cx="22" cy="22" r="16" {...P} /><path d="M17 17a5 5 0 1 1 7 4.6c-1.3.6-2 1.6-2 3v1" {...P} /><circle cx="22" cy="31" r="0.5" {...P} /></>,
   };
   return <svg viewBox="0 0 44 44" className="w-10 h-10">{g[k]}</svg>;
+}
+// 애플 스토어형 진열대: 화면 오른쪽 끝까지 이어지고, 왼쪽은 본문 줄에 맞춤 + 좌우 넘김 버튼
+const SHELF_PAD = "max(16px, calc((100vw - 1260px) / 2 + 24px))";
+function Shelf({ children, gap = 20, testid }) {
+  const ref = useRef(null);
+  const [edge, setEdge] = useState({ l: false, r: true });
+  useEffect(() => {
+    const e = ref.current; if (!e) return;
+    const upd = () => setEdge({ l: e.scrollLeft > 8, r: e.scrollLeft + e.clientWidth < e.scrollWidth - 8 });
+    upd(); e.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd);
+    const t = setTimeout(upd, 300);
+    return () => { e.removeEventListener("scroll", upd); window.removeEventListener("resize", upd); clearTimeout(t); };
+  }, [children]);
+  const go = (dir) => { const e = ref.current; if (e) e.scrollBy({ left: dir * Math.max(320, e.clientWidth * 0.66), behavior: "smooth" }); };
+  const btn = "w-9 h-9 rounded-full bg-[#e8e8ed] hover:bg-[#d2d2d7] text-[#1d1d1f] text-[20px] leading-none flex items-center justify-center transition disabled:opacity-35 disabled:hover:bg-[#e8e8ed]";
+  return (
+    <div className="relative w-screen left-1/2 -translate-x-1/2" data-testid={testid}>
+      <div ref={ref} className="overflow-x-auto no-scrollbar snap-x snap-mandatory" style={{ scrollPaddingLeft: SHELF_PAD }}>
+        <div className="flex w-max pt-3 pb-8" style={{ gap, paddingLeft: SHELF_PAD, paddingRight: SHELF_PAD }}>{children}</div>
+      </div>
+      {(edge.l || edge.r) && (
+        <div className="hidden sm:flex justify-end gap-3 -mt-2 mb-6" style={{ paddingRight: SHELF_PAD }}>
+          <button aria-label="이전" data-testid={`${testid}-prev`} disabled={!edge.l} onClick={() => go(-1)} className={btn}>‹</button>
+          <button aria-label="다음" data-testid={`${testid}-next`} disabled={!edge.r} onClick={() => go(1)} className={btn}>›</button>
+        </div>
+      )}
+    </div>
+  );
 }
 function SrcBadge({ src, date }) {
   if (src === "snap") return <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold whitespace-nowrap">{date ? `${date.slice(2).replaceAll("-", ".")} 조회` : "추가 시 조회"}</span>;
@@ -385,8 +413,7 @@ export default function App() {
             <p className="text-[11px] text-slate-500">· 기본 4개 단지는 고시·조합 자료로 정밀 검증한 사례, <span className="text-sky-700 font-bold">사용자 추가</span> 단지는 자동 조회 + 입력값 기반 추정입니다. 추가 단지는 이 브라우저에만 저장됩니다.</p>
           )}
 
-        <div className="-mx-4 sm:-mx-6 overflow-x-auto no-scrollbar">
-          <div className="flex gap-5 px-4 sm:px-6 pt-3 pb-10 snap-x snap-mandatory w-max">
+        <Shelf gap={20} testid="rank-shelf">
             {ranked.map((c, idx) => {
               const col = colorOf(c.id); const top = c.ownTrades.find((t) => t.key === c.rep.key) || c.ownTrades[0];
               const ms = (c.repMonthly || []).map((m) => m[1]); const mn = Math.min(...ms), mx = Math.max(...ms);
@@ -446,25 +473,22 @@ export default function App() {
                 </article>
               );
             })}
-          </div>
-        </div>
+        </Shelf>
       </section>
 
       {/* ===================== 진열대 2: 분석 도구 ===================== */}
       <section className="max-w-[1260px] mx-auto px-4 sm:px-6" data-testid="tool-shelf">
         <h2 className="text-[24px] sm:text-[28px] leading-tight font-semibold tracking-[-0.03em] mb-2"><span className="text-[#1d1d1f]">더 깊이 보기.</span> <span className="text-[#6e6e73]">가정을 바꾸고, 흐름과 근거를 확인하세요.</span></h2>
-        <div className="-mx-4 sm:-mx-6 overflow-x-auto no-scrollbar">
-          <div className="flex gap-4 px-4 sm:px-6 pt-3 pb-10 w-max">
+        <Shelf gap={16} testid="tool-shelf-row">
             {TABS.map(([k, l, desc]) => (
               <button key={k} data-testid={`tool-${k}`} onClick={() => openTab(k)}
-                className={`shrink-0 w-[200px] sm:w-[220px] h-[220px] rounded-[24px] bg-white p-6 text-left flex flex-col shadow-[2px_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[2px_4px_20px_rgba(0,0,0,0.16)] hover:-translate-y-0.5 transition ${tab === k ? "ring-2 ring-[#0071e3]" : ""}`}>
+                className={`snap-start shrink-0 w-[200px] sm:w-[220px] h-[220px] rounded-[24px] bg-white p-6 text-left flex flex-col shadow-[2px_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[2px_4px_20px_rgba(0,0,0,0.16)] hover:-translate-y-0.5 transition ${tab === k ? "ring-2 ring-[#0071e3]" : ""}`}>
                 <ToolIcon k={k} />
                 <span className="mt-auto text-[19px] font-semibold tracking-[-0.02em] text-[#1d1d1f]">{l}</span>
                 <span className="mt-1 text-[13px] leading-snug text-[#6e6e73]">{desc}</span>
               </button>
             ))}
-          </div>
-        </div>
+        </Shelf>
       </section>
 
       {/* ===================== 탭 메뉴 (애플 제품 페이지형) ===================== */}

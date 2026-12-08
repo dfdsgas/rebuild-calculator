@@ -54,6 +54,7 @@
 
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
 body {
+  overflow-x: clip;
   font-family: var(--font-sans);
   color: #1d1d1f;
   background: #f5f5f7;
