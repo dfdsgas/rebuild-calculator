@@ -69,31 +69,56 @@ function ToolIcon({ k }) {
   };
   return <svg viewBox="0 0 44 44" className="w-10 h-10">{g[k]}</svg>;
 }
-// 애플 스토어형 진열대: 화면 오른쪽 끝까지 이어지고, 왼쪽은 본문 줄에 맞춤 + 좌우 넘김 버튼
+// 애플 스토어형 진열대: 화면 오른쪽 끝까지 이어지고, 왼쪽은 본문 줄에 맞춤
+//  - 마우스: 카드 위에서 누른 채 좌우로 끌어서 넘김(놓으면 관성으로 미끄러진 뒤 카드 단위로 정렬)
+//  - 터치·트랙패드: 기본 가로 스크롤 그대로
 const SHELF_PAD = "max(16px, calc((100vw - 1260px) / 2 + 24px))";
 function Shelf({ children, gap = 20, testid }) {
   const ref = useRef(null);
-  const [edge, setEdge] = useState({ l: false, r: true });
-  useEffect(() => {
-    const e = ref.current; if (!e) return;
-    const upd = () => setEdge({ l: e.scrollLeft > 8, r: e.scrollLeft + e.clientWidth < e.scrollWidth - 8 });
-    upd(); e.addEventListener("scroll", upd, { passive: true }); window.addEventListener("resize", upd);
-    const t = setTimeout(upd, 300);
-    return () => { e.removeEventListener("scroll", upd); window.removeEventListener("resize", upd); clearTimeout(t); };
-  }, [children]);
-  const go = (dir) => { const e = ref.current; if (e) e.scrollBy({ left: dir * Math.max(320, e.clientWidth * 0.66), behavior: "smooth" }); };
-  const btn = "w-9 h-9 rounded-full bg-[#e8e8ed] hover:bg-[#d2d2d7] text-[#1d1d1f] text-[20px] leading-none flex items-center justify-center transition disabled:opacity-35 disabled:hover:bg-[#e8e8ed]";
+  const st = useRef({ down: false, moved: false, x: 0, left: 0, lastX: 0, lastT: 0, v: 0, raf: 0 });
+  const [dragging, setDragging] = useState(false);
+  const snapOn = (on) => { if (ref.current) ref.current.style.scrollSnapType = on ? "" : "none"; };
+  const onDown = (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    e.preventDefault(); // 끄는 동안 글자 선택 방지
+    const el = ref.current, s = st.current;
+    cancelAnimationFrame(s.raf);
+    Object.assign(s, { down: true, moved: false, x: e.clientX, left: el.scrollLeft, lastX: e.clientX, lastT: performance.now(), v: 0 });
+  };
+  const onMove = (e) => {
+    const s = st.current, el = ref.current; if (!s.down) return;
+    const dx = e.clientX - s.x;
+    if (!s.moved && Math.abs(dx) > 5) { s.moved = true; setDragging(true); snapOn(false); try { el.setPointerCapture(e.pointerId); } catch { /* 무시 */ } }
+    if (!s.moved) return;
+    el.scrollLeft = s.left - dx;
+    const now = performance.now(), dt = now - s.lastT;
+    if (dt > 0) { s.v = 0.8 * ((s.lastX - e.clientX) / dt) + 0.2 * s.v; s.lastX = e.clientX; s.lastT = now; }
+    e.preventDefault();
+  };
+  const onUp = () => {
+    const s = st.current, el = ref.current; if (!s.down) return;
+    s.down = false;
+    if (!s.moved) return;
+    setDragging(false);
+    // 관성: 놓을 때 속도로 잠시 더 미끄러진 뒤 카드 단위 정렬을 되살림
+    let v = s.v * 16;
+    const step = () => {
+      if (Math.abs(v) < 0.6) { snapOn(true); return; }
+      el.scrollLeft += v; v *= 0.92; s.raf = requestAnimationFrame(step);
+    };
+    s.raf = requestAnimationFrame(step);
+  };
+  // 끌고 난 직후의 클릭(카드 버튼 눌림)은 막음
+  const onClickCapture = (e) => { if (st.current.moved) { e.stopPropagation(); e.preventDefault(); st.current.moved = false; } };
+  useEffect(() => () => cancelAnimationFrame(st.current.raf), []);
   return (
     <div className="relative w-screen left-1/2 -translate-x-1/2" data-testid={testid}>
-      <div ref={ref} className="overflow-x-auto no-scrollbar snap-x snap-mandatory" style={{ scrollPaddingLeft: SHELF_PAD }}>
-        <div className="flex w-max pt-3 pb-8" style={{ gap, paddingLeft: SHELF_PAD, paddingRight: SHELF_PAD }}>{children}</div>
+      <div ref={ref} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={onUp}
+        onClickCapture={onClickCapture} onDragStart={(e) => e.preventDefault()}
+        className={`overflow-x-auto no-scrollbar snap-x snap-mandatory ${dragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
+        style={{ scrollPaddingLeft: SHELF_PAD }}>
+        <div className="flex w-max pt-3 pb-10" style={{ gap, paddingLeft: SHELF_PAD, paddingRight: SHELF_PAD }}>{children}</div>
       </div>
-      {(edge.l || edge.r) && (
-        <div className="hidden sm:flex justify-end gap-3 -mt-2 mb-6" style={{ paddingRight: SHELF_PAD }}>
-          <button aria-label="이전" data-testid={`${testid}-prev`} disabled={!edge.l} onClick={() => go(-1)} className={btn}>‹</button>
-          <button aria-label="다음" data-testid={`${testid}-next`} disabled={!edge.r} onClick={() => go(1)} className={btn}>›</button>
-        </div>
-      )}
     </div>
   );
 }
