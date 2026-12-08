@@ -10,6 +10,7 @@ import {
 import { deriveComplex, evaluate } from './engine.js';
 import AddComplex from './AddComplex.jsx';
 import PriceFlow from './PriceFlow.jsx';
+import KakaoMap from './KakaoMap.jsx';
 import { stageIdxOf, DATE_ROWS } from './projects.js';
 
 // =====================================================================
@@ -255,6 +256,7 @@ export default function App() {
           </div>
           <nav className="flex items-center gap-4 text-sm font-semibold text-slate-600">
             <a href="#flow" className="hidden md:inline hover:text-[#1F3864]">시세 흐름</a>
+            <a href="#map" className="hidden md:inline hover:text-[#1F3864]">지도</a>
             <a href="#stage" className="hidden md:inline hover:text-[#1F3864]">사업단계</a>
             <a href="#sens" className="hidden md:inline hover:text-[#1F3864]">민감도</a>
             <a href="#evidence" className="hidden sm:inline hover:text-[#1F3864]">근거 데이터</a>
@@ -650,6 +652,9 @@ export default function App() {
         {/* ===================== 03-1 시세 흐름 비교 ===================== */}
         <PriceFlow list={shownRes} colorOf={colorOf} fmtYM={fmtYM}
           basisNote={basis === "private" ? "민간 분석값 기준이라 재초환은 경로에 별도 반영되지 않음(자체 산정으로 전환 권장)" : levyMode === "off" ? "재초환 미반영" : `재초환 ${levyMode === "auto" ? "자동 추정" : "직접 입력"} 반영`} />
+
+        {/* ===================== 03-2 단지 위치 지도 (카카오맵) ===================== */}
+        <KakaoMap list={shownRes} colorOf={colorOf} goDetail={goDetail} stages={STAGES} />
 
         {/* ===================== 03 사업단계·시간가치 ===================== */}
         <section id="stage" data-testid="sec-stage" className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 scroll-mt-20">

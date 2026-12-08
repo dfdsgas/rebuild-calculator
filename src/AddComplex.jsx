@@ -116,7 +116,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
     const dflt = defaultYears(stageIdx);
     const arrive = arriveFrom(stageIdx).map((t) => Math.round(t * (years / dflt) * 100) / 100);
     return {
-      id, name: cx.n, location: `${guName} ${cx.u}`, isCustom: true, lawd,
+      id, name: cx.n, location: `${guName} ${cx.u}`, isCustom: true, lawd, jibun: cx.j || "",
       snapDate: data.fetchedAt.slice(0, 10), period: data.period,
       stageIdx, stageNote: P ? (stageIdxOf(P) === stageIdx ? `서울시 정비사업 통계: ${P.s}` : `사용자 입력 (통계상 ${P.s})`) : "사용자 입력",
       projCode: P ? P.c : null, unionDate: P && P.d_union ? P.d_union : null, unionAgo: P && P.d_union ? yearsSince(P.d_union) : null,
@@ -130,7 +130,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
       compShort: chosen.map((c) => `${c.n}(${c.type})`).join("·"),
       comps: chosen.map((c, i) => ({
         key: `c${i}`, name: c.n, built: c.y ? String(c.y) : "-", type: `${c.type} 84㎡`, count: c.c, median: c.m, max: c.x, last: c.l,
-        ppp: c.p, adj: picked[compKey(c)], weight: 1 / chosen.length, note: `자동 추천 후보 중 사용자 선택 (${c.u})`,
+        ppp: c.p, adj: picked[compKey(c)], weight: 1 / chosen.length, note: `자동 추천 후보 중 사용자 선택 (${c.u})`, dong: c.u,
       })),
       ownTrades: cx.g.map((g) => ({ key: `g${g.k}`, label: `전용 ${g.a}㎡`, count: g.c, median: g.m, max: g.x, last: g.l, jeonse: g.k === grp.k && jeonse !== "" ? parseFloat(jeonse) : null })),
     };
