@@ -103,7 +103,7 @@ export default function PriceFlow({ list, colorOf, fmtYM, basisNote }) {
               ))}
             </tbody>
           </table>
-          <p className="text-[11px] text-slate-500 p-2.5 border-t border-slate-100">비교 종료 시점 = 두 단지 중 먼저 입주하는 시점. 미래 경로는 단계별 요구수익률이 낮아지며 가격이 오른다는 이론 경로이며, 가정(시세·기간·상승률·분담금·재초환)을 바꾸면 함께 바뀝니다.</p>
+          <p className="text-[11px] text-slate-500 p-2.5 border-t border-slate-100">비교 종료 시점 = 두 단지 중 먼저 입주하는 시점. 미래 경로는 사업 단계를 넘을 때마다 시세가 오른다고 가정한 예상 경로이며, 가정(시세·기간·상승률·분담금·재초환)을 바꾸면 함께 바뀝니다.</p>
         </div>
       ) : <p className="mt-4 text-xs text-amber-700">단지를 2개 이상 고르면 역전·격차 분석이 나옵니다.</p>}
     </section>

@@ -303,7 +303,7 @@ export default function AddComplex({ onAdd, onClose, projects = [], projKind = "
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4">
           <div className="text-xs text-slate-700" data-testid="add-preview">
             {preview ? (
-              <>미리보기(기준 가정): 총투자금 <b>{fmt(preview.totalCost)}억</b> → 입주시 가치 <b>{fmt(preview.VT)}억</b> · 연환산 <b className="text-[#0071e3]">{fmt(preview.annualReturn * 100, 2)}%</b> · 위험조정 <b>{fmt(preview.riskAdj * 100, 2)}%p</b>
+              <>미리보기(기준 가정): 총투자금 <b>{fmt(preview.totalCost)}억</b> → 입주시 가치 <b>{fmt(preview.VT)}억</b> · 연환산 <b className="text-[#0071e3]">{fmt(preview.annualReturn * 100, 2)}%</b>
                 {(preview.annualReturn > 0.10 || preview.annualReturn < 0) && (
                   <div data-testid="add-warn" className="mt-1.5 text-rose-600 font-semibold">⚠ 결과가 {preview.annualReturn > 0.10 ? "비정상적으로 높습니다(연 10% 초과)" : "음수입니다"}. 비교 신축단지가 대상 단지와 입지·규모가 맞는지, 분담금 기본값 대신 고시·조합 자료를 넣었는지 확인하세요.</div>
                 )}

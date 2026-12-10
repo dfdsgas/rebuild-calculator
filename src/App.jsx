@@ -16,7 +16,7 @@ import { stageIdxOf, DATE_ROWS } from './projects.js';
 // =====================================================================
 // 재건축 수익계산기 v4
 //  - 총투자금: 자체 산정(실거래 매수가 + 분담금 + 취득·보유비용) / 민간 분석값 전환
-//  - 연환산 수익률(IRR) + 사업단계 요구수익률 + 위험조정 초과수익, 순위 기준 전환
+//  - 연환산 수익률(IRR) 중심 비교 (v13: 요구수익률·위험조정 표시 삭제)
 //  - 단계별 기대가격 경로, 실투자금(갭), 신뢰도 등급, 토네이도·히트맵 민감도
 //  - 신축 시세: 국토부 실거래가 API 실시간(/api/trades), 실패 시 2026.8 수집 고정값
 // =====================================================================
@@ -209,7 +209,6 @@ export default function App() {
   const colorOf = (id) => COLORS[id] || EXTRA_COLORS[Math.max(0, custom.findIndex((c) => c.id === id)) % EXTRA_COLORS.length];
   const [mode, setMode] = useState("all");
   const [basis, setBasis] = useState("self");
-  const [rankBy, setRankBy] = useState("annual");
   const [cost, setCost] = useState(DEFAULT_COST);
   const [levyMode, setLevyMode] = useState("auto"); // 재초환: auto 자동 추정 | manual 직접 입력 | off 미반영
   const [levyP, setLevyP] = useState({ rp: 0.69, normal: null, oneHouse: false });
@@ -274,7 +273,7 @@ export default function App() {
 
   const results = useMemo(() => ACTIVE.map((c) => evaluate(c, adj[c.id] || BASE_ADJ, opt)), [ACTIVE, adj, opt]);
   const shownRes = useMemo(() => results.filter((r) => !hidden.includes(r.id)), [results, hidden]);
-  const ranked = useMemo(() => [...shownRes].sort((x, y) => (rankBy === "annual" ? y.annualReturn - x.annualReturn : y.riskAdj - x.riskAdj)), [shownRes, rankBy]);
+  const ranked = useMemo(() => [...shownRes].sort((x, y) => y.annualReturn - x.annualReturn), [shownRes]);
   const rankOf = (id) => ranked.findIndex((c) => c.id === id) + 1;
   const byId = (id) => results.find((r) => r.id === id);
   const pick = (id) => shownRes.find((r) => r.id === id) || shownRes[0]; // 숨김·삭제된 단지 선택 시 첫 표시 단지로 대체
@@ -396,7 +395,7 @@ export default function App() {
       {/* ===================== 진열대 1: 수익률 순위 ===================== */}
       <section id="rank" data-testid="sec-rank" className="max-w-[1260px] mx-auto px-4 sm:px-6 pt-6 scroll-mt-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-2">
-          <h2 className="text-[24px] sm:text-[28px] leading-tight font-semibold tracking-[-0.03em]"><span className="text-[#1d1d1f]">수익률 순위.</span> <span className="text-[#6e6e73]">{rankBy === "annual" ? "연환산 수익률이 높은 순서예요." : "위험을 뺀 초과수익이 높은 순서예요."}</span></h2>
+          <h2 className="text-[24px] sm:text-[28px] leading-tight font-semibold tracking-[-0.03em]"><span className="text-[#1d1d1f]">수익률 순위.</span> <span className="text-[#6e6e73]">연환산 수익률이 높은 순서예요.</span></h2>
           <div className="flex items-center gap-4 text-[13px] text-[#6e6e73]">
             <span>총투자금 <b className="text-[#1d1d1f] font-medium">{basis === "self" ? "자체 산정" : "민간 분석값"}</b></span>
             <button onClick={() => setShowManage(!showManage)} data-testid="manage-open" className="text-[#0066cc] hover:underline">비교 대상 관리 {showManage ? "닫기" : "›"}</button>
@@ -472,17 +471,17 @@ export default function App() {
                       {spark && <svg viewBox="0 0 120 44" className="w-[84px] sm:w-[120px] h-[44px] shrink-0" aria-label="최근 12개월 실거래 월 중위가 추이"><polyline points={spark} fill="none" stroke={col} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" /></svg>}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#6e6e73]">
-                      <span>위험조정 <b className={`font-semibold ${c.riskAdj >= 0 ? "text-emerald-700" : "text-rose-600"}`} data-testid={`risk-${c.id}`}>{fmtPp(c.riskAdj)}</b></span>
-                      <span>단계 요구 {fmtPct(c.req, 1)}</span>
+                      <span>총수익률 <b className="font-semibold text-[#1d1d1f]">{fmtPct(c.totalReturn, 1)}</b></span>
+                      <span>입주까지 {c.years.toFixed(1)}년</span>
                       <span>차익 <b className="font-semibold text-[#1d1d1f]">{fmtSigned(c.profit)}</b></span>
                     </div>
                   </div>
                   <div className="px-7 py-5 space-y-2.5 text-[13px] flex-1">
                     <div className="flex justify-between gap-2"><span className="text-[#6e6e73]">총투자 → 입주시 가치</span><span className="font-medium text-[#1d1d1f]">{fmtMoney(c.totalCost)} → {fmtMoney(c.VT)}</span></div>
-                    {c.selfBasis && levyMode !== "off" && <div className="flex justify-between"><span className="text-[#6e6e73]">재초환 {levyMode === "auto" ? "추정" : "입력"}</span><span className="font-medium text-rose-600" data-testid={`levy-card-${c.id}`}>{fmtMoney(c.levy)}</span></div>}
+                    {c.selfBasis && levyMode !== "off" && <div className="flex justify-between"><span className="text-[#6e6e73]">재초환 {levyMode === "auto" ? (c.levyCalc && c.levyCalc.notice ? "구청 예정액" : "추정") : "입력"}</span><span className="font-medium text-rose-600" data-testid={`levy-card-${c.id}`}>{fmtMoney(c.levy)}</span></div>}
                     <div className="flex justify-between"><span className="text-[#6e6e73]">실투자금(전세 끼고)</span><span className="font-medium text-[#1d1d1f]" data-testid={`gap-${c.id}`}>{c.gap === null ? "전세 미입력" : fmtMoney(c.gap)}</span></div>
                     <div className="flex justify-between gap-2"><span className="text-[#6e6e73]">적용 가정</span><span className="font-medium text-[#1d1d1f] text-right">{fmtVal(c.V0)} · {c.years.toFixed(1)}년 · 연 {(c.a.growth * 100).toFixed(1)}%</span></div>
-                    <div className="flex justify-between gap-2"><span className="text-[#6e6e73] whitespace-nowrap">다음 단계 기대</span><span className="font-medium text-[#1d1d1f] text-right">{c.next ? `${c.next.stage}(${fmtYM(c.next.t)}) 연 ${fmtPct(c.nextReturn, 1)}` : "-"}</span></div>
+                    <div className="flex justify-between gap-2"><span className="text-[#6e6e73] whitespace-nowrap">다음 사업 단계</span><span className="font-medium text-[#1d1d1f] text-right">{c.next ? `${c.next.stage} (${fmtYM(c.next.t)} 예상)` : "-"}</span></div>
                     <div className="pt-3 mt-1 border-t border-slate-100 text-[12px] leading-relaxed text-[#6e6e73] space-y-1">
                       <div>현재 실거래 {top.label} 중위 {top.median.toFixed(1)}억 ({top.count}건, 최근 {fmtDate(top.last)}) <SrcBadge src={top.src} date={c.snapDate} /></div>
                       <div>신축시세 근거 {c.compShort}</div>
@@ -559,11 +558,6 @@ export default function App() {
                   <Toggle testid="levy" value={levyMode} onChange={setLevyMode} options={[["auto", "자동 추정"], ["manual", "직접 입력"], ["off", "미반영"]]} />
                 </div>
               )}
-            </div>
-            <div className="rounded-xl border border-slate-200 p-3">
-              <div className="text-[11px] font-bold text-slate-500 mb-1.5">③ 순위 기준</div>
-              <Toggle testid="rank" value={rankBy} onChange={setRankBy} options={[["annual", "연환산 수익률"], ["riskAdj", "위험조정 초과수익"]]} />
-              <div className="text-[10px] text-slate-500 mt-1.5 leading-snug">위험조정 = 연환산 − (기준수익률 {fmtPct(cost.rf, 1)} + 사업단계 프리미엄)</div>
             </div>
           </div>
 
@@ -647,17 +641,16 @@ export default function App() {
 
           <div className="mt-6 border-t border-slate-100 pt-4">
             <button data-testid="adv-toggle" onClick={() => setShowAdv(!showAdv)} className="text-xs font-bold text-slate-600 hover:text-[#0071e3]">
-              {showAdv ? "▾" : "▸"} 고급 가정 (취득·보유비용, 기준수익률, 재초환)
+              {showAdv ? "▾" : "▸"} 고급 가정 (취득·보유비용, 재초환)
             </button>
             {showAdv && (
               <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <RangeRow label="취득부대비율" testid="acq" valueText={fmtPct(cost.acq, 1)} min="0" max="0.134" step="0.002" value={cost.acq} onChange={(v) => setCost({ ...cost, acq: v })} />
                   <RangeRow label="보유세(매수가 대비/년)" testid="hold" valueText={fmtPct(cost.hold, 2)} min="0" max="0.015" step="0.0005" value={cost.hold} onChange={(v) => setCost({ ...cost, hold: v })} />
-                  <RangeRow label="기준수익률(무위험)" testid="rf" valueText={fmtPct(cost.rf, 1)} min="0.02" max="0.05" step="0.0025" value={cost.rf} onChange={(v) => setCost({ ...cost, rf: v })} />
                   <p className="sm:col-span-3 text-[11px] text-slate-500 leading-relaxed">
                     · 취득부대비 4%: 1주택 취득세·중개보수 수준 [가정] — 다주택 중과 시 상향<br />
-                    · 보유세 0.4%/년: 재산세·종부세 평균치 [가정] · 기준수익률 3%: 국고채 10년물 수준 [확인필요]
+                    · 보유세 0.4%/년: 재산세·종부세 평균치 [가정]
                   </p>
                 </div>
                 <div>
@@ -728,10 +721,8 @@ export default function App() {
                     ["입주까지 기간", (c) => `${c.years.toFixed(1)}년`],
                     ["입주시 가치", (c) => fmtMoney(c.VT)],
                     ["차익", (c) => fmtSigned(c.profit)],
+                    ["총수익률", (c) => fmtPct(c.totalReturn, 1)],
                     ["연환산 수익률 (IRR)", (c) => fmtPct(c.annualReturn), true],
-                    ["단계 요구수익률", (c) => fmtPct(c.req, 1)],
-                    ["위험조정 초과수익", (c) => fmtPp(c.riskAdj), true],
-                    ["다음 단계까지 기대 연환산", (c) => (c.nextReturn !== null ? fmtPct(c.nextReturn, 1) : "-")],
                   ].map(([label, fn, strong]) => (
                     <tr key={label} className={strong ? "bg-indigo-50/40 font-bold text-[#0071e3]" : ""}>
                       <td className="p-2.5 text-slate-600 whitespace-nowrap">{label}</td>
@@ -747,14 +738,14 @@ export default function App() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 mb-4 border-b border-slate-100 gap-3">
               <div>
                 <h3 className="font-bold text-slate-900 text-lg">시각화 비교</h3>
-                <p className="text-xs text-slate-500">연환산 수익률이 사업단계 요구수익률을 넘는지 확인하세요.</p>
+                <p className="text-xs text-slate-500">단지별 연환산 수익률과 투자금·입주시 가치를 비교합니다.</p>
               </div>
-              <Toggle testid="chart" value={chartMode} onChange={setChartMode} options={[["annual", "연환산 vs 요구수익률"], ["costValue", "총투자금 vs 입주시가치"]]} />
+              <Toggle testid="chart" value={chartMode} onChange={setChartMode} options={[["annual", "연환산 수익률"], ["costValue", "총투자금 vs 입주시가치"]]} />
             </div>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 {chartMode === "annual" ? (
-                  <BarChart data={ranked.map((c) => ({ name: c.name, 연환산: +(c.annualReturn * 100).toFixed(2), 요구수익률: +(c.req * 100).toFixed(2) }))} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
+                  <BarChart data={ranked.map((c) => ({ name: c.name, 연환산: +(c.annualReturn * 100).toFixed(2) }))} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8ed" />
                     <XAxis dataKey="name" stroke="#86868b" fontSize={12} tickLine={false} />
                     <YAxis stroke="#86868b" fontSize={12} tickFormatter={(v) => `${v}%`} tickLine={false} />
@@ -762,7 +753,6 @@ export default function App() {
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <ReferenceLine y={0} stroke="#d2d2d7" />
                     <Bar dataKey="연환산" fill="#0071e3" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="요구수익률" fill="#d2d2d7" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 ) : (
                   <BarChart data={ranked.map((c) => ({ name: c.name, 총투자금: +c.totalCost.toFixed(1), 입주시가치: +c.VT.toFixed(1) }))} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
@@ -794,14 +784,14 @@ export default function App() {
         {/* ===================== 03 사업단계·시간가치 ===================== */}
         <section id="stage" data-testid="sec-stage" className="bg-white rounded-[28px] p-6 sm:p-10 scroll-mt-16">
           <SectionHead no="03" title="사업단계·시간가치 분석"
-            desc="재건축 가격은 단계를 통과할 때마다 위험이 줄어 계단식으로 오릅니다. 단계가 이를수록 요구수익률이 높습니다."
+            desc="단지별로 지금 어느 단계에 있고, 다음 단계와 입주까지 얼마나 남았는지 봅니다. 단계를 넘을 때마다 불확실성이 줄어 시세가 오르는 흐름을 가정합니다."
             right={<div className="flex items-center gap-2"><span className="text-xs font-bold text-slate-700">경로 단지:</span><ComplexSelect list={SHOWN} testid="path-select" value={p.id} onChange={setPathId} /></div>} />
 
           <div className="mt-6 overflow-x-auto">
             <table className="w-full text-xs min-w-[860px] text-center" data-testid="stage-table">
               <thead><tr className="bg-slate-50 text-slate-600">
                 <th className="p-2 text-left font-bold">단지</th>
-                {STAGES.map((s, k) => <th key={s} className="p-2 font-bold">{s}<div className="text-[10px] font-medium text-slate-400">요구 {fmtPct(cost.rf + PREMIUM[k], 1)}</div></th>)}
+                {STAGES.map((s) => <th key={s} className="p-2 font-bold">{s}</th>)}
                 <th className="p-2 font-bold">신뢰도</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
@@ -823,7 +813,7 @@ export default function App() {
 
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
             <div className="lg:col-span-3">
-              <h4 className="text-sm font-bold text-slate-800 mb-1">{p.name} — 단계별 기대가격 경로 (대표 평형 {p.rep.label})</h4>
+              <h4 className="text-sm font-bold text-slate-800 mb-1">{p.name} — 단계별 예상 시세 흐름 (대표 평형 {p.rep.label})</h4>
               <p className="text-[11px] text-slate-500 mb-3">현재 매수가 {fmtVal(p.buy)}에서 출발, 입주 시 순유입(신축가치 − 분담금{p.levy ? " − 재초환" : ""}) {fmtMoney(p.net)}까지</p>
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -831,7 +821,7 @@ export default function App() {
                     <CartesianGrid strokeDasharray="3 3" stroke="#e8e8ed" />
                     <XAxis dataKey="label" stroke="#86868b" fontSize={10} interval={0} angle={-20} textAnchor="end" />
                     <YAxis stroke="#86868b" fontSize={11} tickFormatter={(v) => `${v}억`} domain={["auto", "auto"]} />
-                    <Tooltip formatter={(v) => [`${Number(v).toFixed(2)}억`, "기대가격"]} />
+                    <Tooltip formatter={(v) => [`${Number(v).toFixed(2)}억`, "예상 시세"]} />
                     <Line type="stepAfter" dataKey="priceR" stroke={colorOf(p.id)} strokeWidth={3} dot={{ r: 4 }} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -842,22 +832,22 @@ export default function App() {
                 <table className="w-full text-xs" data-testid="path-table">
                   <thead className="bg-slate-50 text-slate-600"><tr>
                     <th className="p-2 text-left font-bold">단계</th><th className="p-2 text-right font-bold">예정</th>
-                    <th className="p-2 text-right font-bold">할인율</th><th className="p-2 text-right font-bold">기대가격</th><th className="p-2 text-right font-bold">현재=100</th>
+                    <th className="p-2 text-right font-bold">예상 시세</th><th className="p-2 text-right font-bold">현재=100</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {pathData.map((s) => (
                       <tr key={s.k} className={s.k === p.stageIdx ? "font-bold text-[#0071e3]" : ""}>
                         <td className="p-2">{s.label}</td><td className="p-2 text-right">{s.k === p.stageIdx ? "현재" : fmtYM(s.t)}</td>
-                        <td className="p-2 text-right">{fmtPct(s.rk, 2)}</td><td className="p-2 text-right">{fmtVal(s.price)}</td><td className="p-2 text-right">{s.idx.toFixed(1)}</td>
+                        <td className="p-2 text-right">{fmtVal(s.price)}</td><td className="p-2 text-right">{s.idx.toFixed(1)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <div className="mt-3 text-[11px] text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-3 border border-slate-100">
-                · 시장 내재할인율 r0 = (순유입 ÷ 매수가)^(1/기간) − 1 = <b>{fmtPct(p.r0)}</b><br />
-                · 단계 통과 시 r_k = r0 × 요구수익률_k ÷ 현재 요구수익률({fmtPct(p.req, 1)})<br />
-                · 다음 단계({p.next ? p.next.stage : "-"}) 도달 시 기대 연환산 <b>{fmtPct(p.nextReturn, 1)}</b> — 이론치이며 금리·규제에 따라 실제와 다를 수 있음
+                · 현재 매수가에서 출발해 입주 시 가치(분담금{p.levy ? "·재초환" : ""} 차감)까지 이어지는 예상 흐름입니다.<br />
+                · 사업 단계를 넘을 때마다 불확실성이 줄어 시세가 한 단계씩 오른다고 가정했습니다.<br />
+                · 가정에 따른 예상치이며 실제 시세는 금리·규제에 따라 달라질 수 있습니다.
               </div>
             </div>
           </div>
@@ -1074,7 +1064,7 @@ export default function App() {
               <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center justify-between">
                 <div><span className="text-xs text-emerald-800 font-bold block">= 차익 {fmtSigned(d.profit)}</span><span className="text-xs text-emerald-700">총수익률 {fmtPct(d.totalReturn)}</span></div>
                 <div className="text-right"><span className="text-xl font-bold text-emerald-700" data-testid="detail-annual">연환산 {fmtPct(d.annualReturn)}</span>
-                  <span className="block text-xs font-bold text-emerald-800 mt-0.5">위험조정 {fmtPp(d.riskAdj)}</span></div>
+                  <span className="block text-xs font-bold text-emerald-800 mt-0.5">입주까지 {d.years.toFixed(1)}년</span></div>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 {basis === "self"
@@ -1150,11 +1140,12 @@ export default function App() {
                 <table className="w-full text-xs" data-testid="levy-table"><tbody className="divide-y divide-slate-100">
                   <tr><td className="p-2.5">종료시점 주택가액 (입주시 신축가치 {fmtMoney(d.VT)} × 현실화율 {fmtPct(L.rp, 0)})</td><td className="p-2.5 text-right font-semibold">{fmtMoney(L.endVal)}</td></tr>
                   <tr><td className="p-2.5">− 개발비용 1인당 ≈ 분담금 (환급이면 +)</td><td className="p-2.5 text-right">{fmtSigned(-d.share)}</td></tr>
-                  <tr><td className="p-2.5">− 개시시점 주택가액 ({L.tStart < 0 ? `${(-L.tStart).toFixed(1)}년 전` : `${L.tStart.toFixed(1)}년 후`}, {fmtYM(L.tStart)} · 현재 시세 {fmtVal(d.buy)} × 현실화율 환산)</td><td className="p-2.5 text-right">−{fmtMoney(L.startVal)}</td></tr>
+                  <tr><td className="p-2.5">− 개시시점 주택가액 ({fmtYM(L.tStart)} · {L.startYear <= 2026 ? `${L.startYear}년 공시가격 추정: 2026.1 무렵 시세 ${fmtVal(L.jan)} × 현실화율 ÷ 공시가격 실제 변동률` : `2026.1 무렵 시세 ${fmtVal(L.jan)} × 현실화율 × 상승률 가정`})</td><td className="p-2.5 text-right">−{fmtMoney(L.startVal)}</td></tr>
                   <tr><td className="p-2.5">− 정상주택가격상승분 (연 {fmtPct(L.n, 1)} × {L.period.toFixed(1)}년)</td><td className="p-2.5 text-right">−{fmtMoney(L.normal)}</td></tr>
                   <tr className="bg-indigo-50/50 font-bold text-[#0071e3]"><td className="p-2.5">= 1인당 초과이익</td><td className="p-2.5 text-right">{fmtMoney(L.excess)}</td></tr>
                   <tr><td className="p-2.5">부담금 (8천만원 면제, 5천만원 구간별 10~50%)</td><td className="p-2.5 text-right">{fmtMoney(L.gross)}</td></tr>
                   <tr><td className="p-2.5">× (1 − 장기보유 감면 {fmtPct(L.relief, 0)}) {levyP.oneHouse ? "" : "— 감면 미적용"}</td><td className="p-2.5 text-right font-bold text-rose-600" data-testid="levy-result">{fmtMoney(L.levy)}</td></tr>
+                  {L.notice && <tr className="bg-rose-50/60"><td className="p-2.5"><b>구청 통지 예정액 우선 적용</b> — {L.notice.src}</td><td className="p-2.5 text-right font-bold text-rose-600" data-testid="levy-notice">{fmtMoney(L.noticeLevy)}</td></tr>}
                 </tbody></table>
               </div>
               <div className="space-y-3">
@@ -1168,6 +1159,8 @@ export default function App() {
                 <p className="text-[11px] text-slate-600 leading-relaxed bg-slate-50 rounded-lg p-3 border border-slate-100">
                   · 개발비용 ≈ 분담금: 일반분양 수입으로 충당된 사업비는 비례율 산식상 1인당 '−분담금'으로 상쇄되므로 단순화<br />
                   · 실제 산정은 조합원 전체 평균, 준공 시점 한국부동산원 조사가격, 법령상 인정 개발비용으로 하므로 본 값과 크게 다를 수 있음 [확인필요]<br />
+                  · 개시시점 가액은 개시 연도의 공시가격 기준(2026년 공시가격을 국토부 발표 구별 공시가격 변동률로 역산) — 최근 급등기를 반영<br />
+                  · 검증: 은마 자동 추정 결과를 강남구 통지 예정액(1인당 4.63억, 2026.10.30)과 비교 — 구청 예정액이 있는 단지는 예정액을 우선 적용<br />
                   · 참고: 서울 46개 단지 예상 부담금 1인당 평균 약 1.2억, 반포3주구 약 3.2억, 한강맨션 약 6.8억(2026.8 기준 국회의원실 공개 자료, 언론 보도)<br />
                   · 현행 제도 유지 중이며 폐지 법안은 국회 계류 상태(2026.9 보도 기준) — 제도 변경 시 결과 달라짐
                 </p>
@@ -1185,8 +1178,8 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
             {[
               ["가정 조정", "‘전체 일괄’ 또는 ‘단지별 개별’로 신축 시세·기간·상승률을 바꿉니다. 총투자금 기준(자체/민간)도 전환할 수 있습니다."],
-              ["순위 확인", "연환산 수익률(IRR) 또는 사업단계 위험을 뺀 위험조정 초과수익 기준으로 순위를 봅니다."],
-              ["단계·민감도", "단계별 기대가격 경로와 토네이도·히트맵으로 결과를 좌우하는 변수를 확인합니다."],
+              ["비교 확인", "단지별 연환산 수익률(IRR)을 나란히 놓고 비교표·그래프로 차이를 확인합니다."],
+              ["단계·민감도", "사업 단계별 예상 시세 흐름과 민감도 분석으로 결과를 좌우하는 가정을 확인합니다."],
               ["근거 확인", "비교 신축단지 실거래(건수·최근 거래일)와 분담금 출처를 근거 데이터 탭에서 확인합니다."],
             ].map(([t, desc], i) => (
               <div key={t} className="p-5 rounded-xl border border-slate-100 bg-slate-50/60">

@@ -6,7 +6,7 @@
 //  위험조정 초과수익 = 연환산 − (기준수익률 + 현재 사업단계 프리미엄)
 //  단계별 기대가격  P_k = 순유입 ÷ (1 + r_k)^(입주까지 잔여),  r_k = r0 × 요구수익률_k ÷ 요구수익률_현재
 // =====================================================================
-import { PYEONG_84, PREMIUM, STAGES, gradeOf } from "./data.js";
+import { PYEONG_84, PREMIUM, STAGES, gradeOf, GONGSI_CHG, GONGSI_BASE_YEAR, BASE_DATE_FRAC } from "./data.js";
 
 // 비교단지(실시간 반영 가능) → 실거래 기반 신축시세 추정
 export function deriveComplex(c, live) {
@@ -60,7 +60,10 @@ export function irr(cfs) {
 //   · 종료시점(준공): 입주시 신축가치 × 공시가격 현실화율
 //   · 개발비용 1인당 ≈ 조합원 분담금 (일반분양 수입으로 충당된 사업비는 서로 상쇄 — 비례율 산식에서 유도)
 //   · 개시시점: 조합설립인가일, 부과기간 10년 초과 시 준공부터 역산 10년 → 대부분 '준공 − 10년'
-//   · 개시시점 가액: 현재 대표 평형 시세 × 현실화율을 시세 상승률로 개시시점까지 환산
+//   · 개시시점 가액(v13 수정): 개시 연도의 '공시가격' 기준
+//       = 2026.1.1 무렵 실거래 중위가(2025.12~2026.2) × 현실화율 ÷ 공시가격 실제 변동률(개시 연도 다음 해 ~ 2026)
+//       개시가 미래면 시세 상승률 가정으로 연장. (v12까지는 현재 시세를 가정 상승률로 할인 → 최근 급등기 개시가액 과대 → 부담금 과소)
+//   · 구청이 통지한 '부담금 예정액'이 있는 단지는 자동 추정 대신 예정액 사용(장기보유 감면은 별도 적용)
 //   · 정상주택가격상승분: 개시시점 가액 × ((1 + 정상상승률)^부과기간 − 1)
 //  부담금: 8천만원 이하 면제, 초과분 5천만원 구간별 10·20·30·40·50% 누진
 //  1세대1주택 장기보유 감면: 6년 10% … 9년 40%, 10년 50%, 15년 60%, 20년 70%
@@ -77,20 +80,39 @@ export function reliefRate(years) {
   if (years >= 20) return 0.7; if (years >= 15) return 0.6; if (years >= 10) return 0.5;
   if (years >= 9) return 0.4; if (years >= 8) return 0.3; if (years >= 7) return 0.2; if (years >= 6) return 0.1; return 0;
 }
-export function estimateLevy({ VT, T, share, buy, growth, stageIdx, arrive1 = 0, unionAgo = null }, p) {
+// 공시가격 역산: 개시 연도(공시 기준일 1.1)의 공시가격 ← 2026년 공시가격(추정)
+export function gongsiBack(year, lawd, growth) {
+  let f = 1;
+  for (let y = year + 1; y <= GONGSI_BASE_YEAR; y++) {
+    const t = (GONGSI_CHG[lawd] && GONGSI_CHG[lawd][y] != null) ? GONGSI_CHG[lawd][y] : GONGSI_CHG.seoul[y];
+    f /= 1 + (t == null ? growth : t);
+  }
+  return f;
+}
+export function janPriceOf(monthly, fallback) {
+  const v = (monthly || []).filter((m) => ["202512", "202601", "202602"].includes(m[0])).map((m) => m[1]);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : fallback;
+}
+export function estimateLevy({ VT, T, share, buy, growth, stageIdx, arrive1 = 0, unionAgo = null, janPrice = null, lawd = "seoul" }, p) {
   const rp = p.rp, n = p.normal == null ? growth : p.normal;
   // 개시시점(현재 기준 경과연수, 과거는 음수)
   let tStart;
   if (stageIdx >= 1) tStart = Math.max(T - 10, unionAgo == null ? -Infinity : -unionAgo);
   else tStart = Math.max(arrive1, T - 10);
   const period = T - tStart;
-  const startVal = buy * rp * Math.pow(1 + growth, tStart);
+  const startCal = BASE_DATE_FRAC + tStart;              // 개시 시점(연도.소수)
+  const startYear = Math.floor(startCal);
+  const jan = janPrice == null ? buy : janPrice;          // 2026.1.1 무렵 시세
+  const g2026 = rp * jan;                                 // 2026년 공시가격 추정
+  const startVal = startYear <= GONGSI_BASE_YEAR
+    ? g2026 * gongsiBack(startYear, lawd, growth)
+    : g2026 * Math.pow(1 + growth, startCal - GONGSI_BASE_YEAR);
   const normal = startVal * (Math.pow(1 + n, period) - 1);
   const endVal = VT * rp;
   const excess = endVal - share - startVal - normal;
   const gross = levyByExcess(excess);
   const relief = p.oneHouse ? reliefRate(T) : 0;
-  return { levy: gross * (1 - relief), gross, relief, excess, endVal, startVal, normal, tStart, period, rp, n };
+  return { levy: gross * (1 - relief), gross, relief, excess, endVal, startVal, normal, tStart, startYear, period, rp, n, jan, g2026 };
 }
 
 // a: { valueAdj, yearAdj, growth, buyAdj?, shareAdj? }
@@ -108,9 +130,12 @@ export function evaluate(c, a, opt) {
   const selfBasis = opt.basis === "self" || c.privTotal == null; // 민간 분석값이 없는 단지(사용자 추가)는 자체 산정
   // 재건축부담금(재초환) — 입주 시 납부 가정. 민간 분석값 기준은 총투자금에 이미 포함
   const levyMode = opt.levyMode || "manual";
-  const levyCalc = estimateLevy({ VT, T, share, buy, growth: a.growth, stageIdx: c.stageIdx, arrive1: (c.arrive[1] || 0) * (T / c.yearsLow), unionAgo: c.unionAgo ?? null },
+  const janPrice = janPriceOf(c.repMonthly, c.buy) * (1 + (a.buyAdj || 0));
+  const levyCalc = estimateLevy({ VT, T, share, buy, growth: a.growth, stageIdx: c.stageIdx, arrive1: (c.arrive[1] || 0) * (T / c.yearsLow), unionAgo: c.unionAgo ?? null, janPrice, lawd: c.lawd || "seoul" },
     { rp: opt.rp ?? 0.69, normal: opt.normal ?? null, oneHouse: !!opt.oneHouse });
-  const levy = !selfBasis ? 0 : levyMode === "auto" ? levyCalc.levy : levyMode === "manual" ? (c.levy || 0) : 0;
+  if (c.levyNotice) { levyCalc.notice = c.levyNotice; levyCalc.noticeLevy = c.levyNotice.amount * (1 - levyCalc.relief); }
+  const autoLevy = c.levyNotice ? levyCalc.noticeLevy : levyCalc.levy;
+  const levy = !selfBasis ? 0 : levyMode === "auto" ? autoLevy : levyMode === "manual" ? (c.levy || 0) : 0;
   const nHold = Math.max(0, Math.ceil(T) - 1);
   let totalCost, annualReturn, cfs;
   if (selfBasis) {
